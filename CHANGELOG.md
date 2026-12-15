@@ -1,5 +1,75 @@
 # Changelog
 
+## 0.8.0 — Quicken backup detection, retention plan and archive (2026-11-19)
+
+- **New "Quicken backups" dashboard section.** The scanner emits every file
+  shaped like a Quicken backup (`BackupFiles` in the scan JSON). The page
+  groups them into data-file series, links copies of the same backup across
+  folders and drives (by content hash, or name + exact size where the
+  scanner had no reason to hash), and plans their fate:
+  - *active* folders (any folder with a backup in the last 60 days) are
+    thinned to a schedule: 14 days / 8 weekly / 24 monthly / yearly forever /
+    one pre-update backup per Quicken release, all adjustable on the page;
+  - an *archive* keeps one copy of every distinct backup;
+  - every other copy is a removable *duplicate*.
+  Shown as a timeline per series (row per folder, one mark per backup,
+  colored keep / thin / remove / archive, hover for the reason), a
+  per-folder table and the full removal list. On the real machine: 1,152
+  copies of 789 distinct backups (158 GB) across 11 folders; the plan keeps
+  ~30 GB in the two active folders plus a ~118 GB archive and frees ~127 GB
+  (C: 82, D: 21, F: 24).
+- **`scripts\Archive-QuickenBackups.ps1`** builds the archive at
+  `F:\DriveMinder Archive\Quicken`: a dry run by default; copy-only;
+  SHA-256 checked while copying and again from the written copy; atomic
+  `.partial` → rename; resumable `manifest.csv`.
+- **Generated cleanup script** (button on the page): re-hashes every file
+  and moves it only if that hash is in the archive manifest (and the archive
+  copy still exists elsewhere) into `<drive>:\DriveMinder Holding\<timestamp>\`
+  with a log. Tested in a sandbox: an altered file and the archive's own copy
+  were both correctly refused.
+- Naming shapes handled, all found on the real drives:
+  `<file>-YYYY-MM-DD`, `<file>-YYYY-MM-DD.AMhh.mm` (automatic),
+  `<file>-R-<rel>-YYYY-MM-DD` and `<file>-YYYY-MM-DD.PMhh.mm-R-<rel>`
+  (pre-update), `<file>-R-<rel>` and undated.
+
+## 0.7.0 — Refresh button in the live view (2026-11-17)
+
+- **The dashboard can now be refreshed from the page.** Previously the
+  live view's local server shut down the moment the scan finished, leaving
+  a page with nothing to talk to - the only way to see newer numbers was to
+  re-run the script. Now `Invoke-DriveCensus.ps1` keeps the server up after
+  the scan (until Ctrl+C), and the header has a **Refresh** button plus a
+  "Scanned N min ago" stamp. A click POSTs `/refresh`; the script runs
+  another scan round (incremental via the existing cache - a refresh of a
+  ~900GB drive measured ~5s vs ~12s for the first pass), writes a new
+  timestamped report, and the page keeps showing the previous results until
+  the new round's numbers arrive.
+- The script and server job coordinate through `output\.live\state.json`
+  (current run folder, generation, scanning flag) and a `refresh.request`
+  flag file. A second click during a scan gets `409` instead of queuing a
+  duplicate round. `/refresh` requires POST plus an `X-DriveMinder` header,
+  so other websites can't trigger scans cross-origin.
+- `-FullRescan` applies to the first round only; refreshes are always
+  incremental. `-NoOpen` still scans once and exits.
+- A saved report opened from disk shows when the snapshot was taken and to
+  re-run the script, instead of a button that can't work.
+- **Scanning drives now visibly show progress.** Each scanning drive card
+  has an animated progress bar with a phase label, live file/byte counts, the
+  folder being read, and a clock ticking from the scan's real start time:
+  - *Loading previous scan:* previously completely silent. C:'s ~150MB
+    folder cache takes ~4 min to parse in Windows PowerShell, during which
+    the drive simply didn't appear on the page. It now reports this phase
+    immediately.
+  - *Scanning ≈ N%:* bytes found vs. Windows' used figure, capped at 99%.
+  - *Checking duplicates:* `n / N` files partial-hashed.
+  Animations are phase-synced to wall-clock time so the every-1.5s
+  re-render doesn't restart them, and they're disabled under
+  `prefers-reduced-motion`.
+- **Fixed: incremental runs reported ~0 progress.** Folders reused from cache
+  added to the drive total but never to the live `FilesScanned` /
+  `BytesScanned` counters or the live treemap, so a refresh (mostly cache
+  hits) looked stuck at zero until it finished.
+
 ## 0.6.0 — Incremental refresh + hash-verified duplicate detection (2026-09-24)
 
 - **A finished report no longer shows a permanent "Scanning..." badge.**
