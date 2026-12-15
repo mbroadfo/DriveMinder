@@ -163,6 +163,20 @@ if (Want 'unit') {
     Check 'tier 3 for downloads/steam' ((Get-RescueTier 'Steam') -eq 3 -and (Get-RescueTier 'Downloads\x') -eq 3)
     Check 'deepest segment wins (Downloads inside My Documents is disposable)' ((Get-RescueTier 'My Documents\Downloads') -eq 3)
     Check 'tier 2 default' ((Get-RescueTier 'My Movies\Action') -eq 2)
+    Check 'GoogleDrive stays tier 1 (may hold local-only files)' ((Get-RescueTier 'GoogleDrive') -eq 1 -and (Get-RescueTier 'GoogleDrive\Docs') -eq 1)
+
+    # job ordering: personal originals before catch-all jobs, camera support folders after personal, tier 3 last
+    function New-OrderJob($Drive, $Tier, $Kind, $Path, [int64]$Bytes) { [pscustomobject]@{ Drive = $Drive; Tier = $Tier; Kind = $Kind; Source = $Path; BytesExpected = $Bytes; Name = $Path } }
+    $oj = @(
+        (New-OrderJob 'D' 3 'folder' 'D:\Steam' 1000),
+        (New-OrderJob 'E' 1 'folder' 'E:\GoProHD\Thumbnails' 5),
+        (New-OrderJob 'D' 1 'folder' 'D:\Pictures\Trips' 50),
+        (New-OrderJob 'E' 1 'root' 'E:\' 1),
+        (New-OrderJob 'D' 1 'folder' 'D:\My Documents' 900),
+        (New-OrderJob 'E' 1 'folder' 'E:\Insta360\Trip' 100))
+    $ordered = @(Sort-RescueJobs $oj @('E', 'D') | ForEach-Object { $_.Source })
+    $want = 'E:\Insta360\Trip', 'E:\', 'D:\My Documents', 'D:\Pictures\Trips', 'E:\GoProHD\Thumbnails', 'D:\Steam'
+    Check 'order: personal originals, then catch-alls, E: before D:, My Documents first on D:, support folders after personal, tier 3 last' (($ordered -join ' | ') -eq ($want -join ' | ')) ($ordered -join ' | ')
 
     $job = [pscustomobject]@{ Source = 'Y:\'; Dest = 'Z:\'; XD = @('Y:\Photos'); Id = 'J001' }
     $cl = New-RobocopyArgString -Job $job -LogPath 'C:\x y\log.log' -Mode copy -ThrottleMs 5
