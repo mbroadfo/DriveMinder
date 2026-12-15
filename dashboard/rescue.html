@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Drive rescue</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#f2f4f7; --surface:#ffffff; --surface-2:#eaeef2; --border:#dbe1e8;
+  --text:#1a212b; --text-dim:#5b6675; --text-faint:#8b96a3;
+  --accent:#1e6f77; --accent-soft:#dbebea;
+  --good:#2f8f5b; --good-soft:#e3f3ea; --warn:#b8791f; --warn-soft:#faf0dd;
+  --critical:#c0453a; --critical-soft:#fbe6e3;
+  --shadow:0 1px 2px rgba(20,30,40,.06),0 8px 24px -12px rgba(20,30,40,.12);
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#12161c; --surface:#1a2027; --surface-2:#212932; --border:#2c353f;
+  --text:#e8edf2; --text-dim:#a2adba; --text-faint:#71808f;
+  --accent:#4fb3ae; --accent-soft:#1d3634;
+  --good:#4cb87d; --good-soft:#1a3327; --warn:#e0a642; --warn-soft:#3a2f18;
+  --critical:#e2685c; --critical-soft:#3a2321;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -12px rgba(0,0,0,.5);
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 'Source Sans 3',system-ui,-apple-system,'Segoe UI',sans-serif;padding:24px 16px 60px}
+.mono{font-family:'IBM Plex Mono',ui-monospace,Consolas,monospace;font-variant-numeric:tabular-nums}
+.wrap{max-width:1100px;margin:0 auto;display:grid;gap:16px}
+h1{font:700 30px/1.1 'Big Shoulders Display',system-ui,sans-serif;margin:0;letter-spacing:.3px}
+h2{font:700 15px/1 system-ui,sans-serif;margin:0 0 10px;text-transform:uppercase;letter-spacing:.8px;color:var(--text-dim)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:16px 18px;box-shadow:var(--shadow)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;font-weight:600;font-size:14px;background:var(--surface-2);color:var(--text-dim)}
+.pill i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.pill.running{background:var(--good-soft);color:var(--good)} .pill.running i{animation:pulse 1.4s infinite}
+.pill.paused,.pill.dest-full,.pill.finished{background:var(--accent-soft);color:var(--accent)}
+.pill.source-lost,.pill.offline{background:var(--critical-soft);color:var(--critical)}
+@keyframes pulse{50%{opacity:.25}}
+button{font:600 14px system-ui,sans-serif;padding:8px 16px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer}
+button:hover:not(:disabled){border-color:var(--accent)} button:disabled{opacity:.4;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.warn{color:var(--warn)}
+.bar{height:16px;border-radius:8px;background:var(--surface-2);overflow:hidden;position:relative}
+.bar>div{height:100%;background:var(--accent);transition:width .6s}
+.bar.thin{height:8px}
+.big{font:700 34px/1 'IBM Plex Mono',ui-monospace,Consolas,monospace}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px}
+.stat .n{font:600 20px/1.2 'IBM Plex Mono',ui-monospace,Consolas,monospace}
+.stat .l{font-size:12px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.health{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)}
+.health:first-of-type{border-top:0}
+.tag{font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:var(--surface-2);color:var(--text-dim)}
+.tag.good{background:var(--good-soft);color:var(--good)} .tag.warn{background:var(--warn-soft);color:var(--warn)} .tag.bad{background:var(--critical-soft);color:var(--critical)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--text-faint);text-transform:uppercase;letter-spacing:.6px;padding:6px 8px;border-bottom:1px solid var(--border)}
+td{padding:6px 8px;border-bottom:1px solid var(--border);vertical-align:middle}
+td.num{text-align:right;white-space:nowrap}
+td.name{max-width:420px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+tr.cur td{background:var(--accent-soft)}
+.scroll{max-height:420px;overflow:auto}
+.log{max-height:260px;overflow:auto;font-size:13px}
+.log div{padding:2px 0;border-bottom:1px dotted var(--border)}
+.log .warn{color:var(--warn)} .log .error{color:var(--critical)} .log .good{color:var(--good)}
+.banner{border-radius:12px;padding:12px 16px;font-weight:600}
+.banner.bad{background:var(--critical-soft);color:var(--critical)} .banner.warn{background:var(--warn-soft);color:var(--warn)}
+.dim{color:var(--text-dim)} .faint{color:var(--text-faint)} .small{font-size:13px}
+svg.spark{width:100%;height:46px;display:block}
+a.link{color:var(--accent);cursor:pointer;text-decoration:underline}
+.filters label{margin-right:12px;font-size:13px;color:var(--text-dim);cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="row">
+      <h1>Drive rescue</h1>
+      <span id="pill" class="pill offline"><i></i><span id="pillText">connecting…</span></span>
+      <span class="sp"></span>
+      <button id="bStart" class="primary" disabled>Start</button>
+      <button id="bPause" disabled>Pause</button>
+      <button id="bRetry" class="warn" disabled title="One gentle second pass over files that failed">Retry failed</button>
+      <button id="bVerify" disabled title="List-only comparison - copies nothing">Verify</button>
+    </div>
+    <div id="reason" class="dim" style="margin-top:8px"></div>
+  </div>
+
+  <div id="banners"></div>
+
+  <div class="card">
+    <div class="row"><div class="big" id="pct">0%</div><div class="sp"></div>
+      <div class="dim mono" id="amount"></div></div>
+    <div class="bar" style="margin-top:10px"><div id="barFill" style="width:0"></div></div>
+    <div class="stats">
+      <div class="stat"><div class="n" id="sRate">–</div><div class="l">speed (last ~min)</div></div>
+      <div class="stat"><div class="n" id="sEta">–</div><div class="l">time left (estimate)</div></div>
+      <div class="stat"><div class="n" id="sElapsed">–</div><div class="l">elapsed</div></div>
+      <div class="stat"><div class="n" id="sJobs">–</div><div class="l">jobs finished</div></div>
+      <div class="stat"><div class="n" id="sFailed">0</div><div class="l">files that failed</div></div>
+    </div>
+    <svg id="spark" class="spark" viewBox="0 0 240 46" preserveAspectRatio="none"></svg>
+  </div>
+
+  <div class="card" id="curCard" style="display:none">
+    <h2>Right now</h2>
+    <div class="row"><b id="curName"></b><span class="tag" id="curTier"></span><span class="tag warn" id="curStall" style="display:none"></span></div>
+    <div class="mono small dim" id="curFile" style="margin-top:4px;word-break:break-all"></div>
+  </div>
+
+  <div class="two">
+    <div class="card"><h2>Old drives (sources)</h2><div id="srcs"></div></div>
+    <div class="card"><h2>New drive (destination)</h2><div id="dsts"></div></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><h2 style="margin:0">Jobs</h2><span class="sp"></span>
+      <span class="filters"><label><input type="checkbox" id="fHide" checked> hide finished</label></span></div>
+    <div class="scroll" style="margin-top:8px"><table><thead><tr><th>Tier</th><th>Folder</th><th class="num">Size</th><th style="width:150px">Progress</th><th>Status</th><th></th></tr></thead><tbody id="jobs"></tbody></table></div>
+  </div>
+
+  <div class="card" id="failCard" style="display:none"><h2>Files that could not be copied</h2><div class="scroll small mono" id="failed"></div>
+    <div class="faint small" style="margin-top:6px">Also saved to rescue-state\failed.csv. These are files the old drive couldn't read; everything else was copied.</div></div>
+
+  <div class="card"><h2>Event log</h2><div class="log mono" id="events"></div></div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const fmtB = b => { b = Number(b)||0; const u=['B','KB','MB','GB','TB']; let i=0; while (b>=1000 && i<4){b/=1000;i++;} return (i>=3?b.toFixed(1):i>=2?b.toFixed(0):Math.round(b)) + ' ' + u[i]; };
+const fmtT = s => { if (s==null) return '–'; s=Math.round(s); const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60); return d? d+'d '+h+'h' : h? h+'h '+String(m).padStart(2,'0')+'m' : m? m+'m' : s+'s'; };
+const el = (tag, cls, text) => { const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; };
+async function post(name, q){ try { const r = await fetch('/api/'+name+(q||''), {method:'POST', headers:{'X-DriveMinder':'1'}}); return await r.json(); } catch(e){ return {ok:false}; } }
+$('bStart').onclick = () => post('start').then(poll);
+$('bPause').onclick = () => post('pause').then(poll);
+$('bRetry').onclick = () => post('retry-failed').then(poll);
+$('bVerify').onclick = () => { if (confirm('Verify is a list-only comparison: it copies and changes nothing, but it does read the old drives. Continue?')) post('verify').then(poll); };
+$('fHide').onchange = () => last && render(last);
+
+let last = null, failCount = 0;
+const STATE_TEXT = {running:'Running', paused:'Paused', finished:'Finished', 'source-lost':'Old drive lost', 'dest-full':'New drive full', offline:'Not connected'};
+
+function tagFor(h){ if(!h) return ['unknown','']; if (h==='Healthy') return [h,'good']; if (h==='Warning') return [h,'warn']; if (h==='Unknown') return [h,'']; return [h,'bad']; }
+
+function render(s){
+  last = s;
+  const st = s.state;
+  $('pill').className = 'pill ' + st; $('pillText').textContent = STATE_TEXT[st] || st;
+  $('reason').textContent = s.reason || '';
+  $('bStart').disabled = st==='running'; $('bPause').disabled = st!=='running';
+  $('bRetry').disabled = false; $('bVerify').disabled = st==='running' && s.current && s.current.mode==='verify';
+
+  const t = s.totals, pct = t.expected ? Math.min(100, t.done / t.expected * 100) : 0;
+  $('pct').textContent = pct.toFixed(1) + '%'; $('barFill').style.width = pct + '%';
+  $('amount').textContent = fmtB(t.done) + ' of ~' + fmtB(t.expected);
+  $('sRate').textContent = t.rate ? fmtB(t.rate) + '/s' : '–';
+  $('sEta').textContent = t.etaSec!=null ? fmtT(t.etaSec) : '–';
+  $('sElapsed').textContent = fmtT(t.elapsedSec);
+  $('sJobs').textContent = t.jobsDone + ' / ' + t.jobsTotal;
+  $('sFailed').textContent = t.failedFiles;
+
+  // sparkline
+  const h = s.rateHistory || [], sp = $('spark'); sp.textContent='';
+  if (h.length > 1) { const mx = Math.max(...h, 1); const pts = h.map((v,i)=> (i/(h.length-1)*240).toFixed(1)+','+(44-v/mx*40).toFixed(1)).join(' ');
+    const ns='http://www.w3.org/2000/svg'; const pl=document.createElementNS(ns,'polyline'); pl.setAttribute('points',pts); pl.setAttribute('fill','none'); pl.setAttribute('stroke','var(--accent)'); pl.setAttribute('stroke-width','1.6'); pl.setAttribute('vector-effect','non-scaling-stroke'); sp.appendChild(pl); }
+
+  // banners
+  const bn = $('banners'); bn.textContent='';
+  if (st==='source-lost') bn.appendChild(el('div','banner bad','An old drive stopped responding, so the copy paused itself. Check the cable/power; press Start when it is back. Nothing was lost - finished files stay on the new drive.'));
+  if (st==='dest-full') bn.appendChild(el('div','banner bad','The new drive does not have room for the next job.'));
+  if ((s.orphans||[]).length) bn.appendChild(el('div','banner warn','A robocopy process (PID '+s.orphans.join(', ')+') is stuck inside a failing drive and could not be stopped. It will go away when the drive answers or at reboot.'));
+  for (const l of Object.keys(s.sources)) { const x = s.sources[l]; if (x.health && x.health!=='Healthy' && x.health!=='Unknown') bn.appendChild(el('div','banner warn', l+': Windows reports this drive as "'+x.health+'" - keep going, but expect read errors.')); }
+
+  // current
+  const c = s.current; $('curCard').style.display = c ? '' : 'none';
+  if (c) { $('curName').textContent = (c.mode==='verify'?'Verifying ':'Copying ') + c.name; $('curTier').textContent = 'tier '+c.tier + (c.attempt>1?' · attempt '+c.attempt:'');
+    $('curFile').textContent = c.file ? c.file + (c.fileSize? '  ('+fmtB(c.fileSize)+')':'') : '…';
+    const sg=$('curStall'); sg.style.display = c.stalled ? '' : 'none'; sg.textContent = 'no progress for '+fmtT(c.quietSec); }
+
+  // drives
+  const sr = $('srcs'); sr.textContent='';
+  for (const l of Object.keys(s.sources)) { const x = s.sources[l]; const row = el('div','health'); row.appendChild(el('b','',l+':'));
+    const ok = x.state==='ok'; row.appendChild(el('span','tag '+(ok?'good':'bad'), ok? 'responding' : x.state));
+    const [ht,hc] = tagFor(x.health); row.appendChild(el('span','tag '+hc, 'Windows: '+ht));
+    const det=[]; if (x.model) det.push(x.model); if (ok && x.ms!=null) det.push(x.ms+' ms'); if (x.readErrors!=null) det.push(x.readErrors+' read errors'); if (x.temp) det.push(x.temp+'°C'); if (x.error) det.push(x.error);
+    row.appendChild(el('span','faint small mono',det.join(' · '))); sr.appendChild(row); }
+  const ds = $('dsts'); ds.textContent='';
+  for (const l of Object.keys(s.dest)) { const x = s.dest[l]; const row = el('div','health'); row.appendChild(el('b','',l+':'));
+    row.appendChild(el('span','tag '+(x.ok?'good':'bad'), x.ok?'ready':'not available'));
+    if (x.ok) { row.appendChild(el('span','small mono dim', fmtB(x.free)+' free of '+fmtB(x.total))); const b=el('div','bar thin'); b.style.flexBasis='100%'; const f=el('div'); f.style.width=((1-x.free/x.total)*100).toFixed(1)+'%'; b.appendChild(f); row.appendChild(b); }
+    for (const k of Object.keys(s.plan.destMap)) if (s.plan.destMap[k]===l) row.appendChild(el('span','faint small','receives old '+k+':'));
+    ds.appendChild(row); }
+
+  // jobs
+  const tb = $('jobs'); tb.textContent=''; const hide = $('fHide').checked; let shown=0;
+  for (const j of s.jobs) {
+    if (hide && (j.status==='done' && (!j.verify || j.verify.status==='ok' || j.verify.status==='none'))) continue;
+    if (shown++ > 300) break;
+    const tr = document.createElement('tr'); if (c && c.id===j.id) tr.className='cur';
+    tr.appendChild(el('td','', 'T'+j.tier)); const nm = el('td','name',j.name); nm.title = j.name + (j.note?'  — '+j.note:''); tr.appendChild(nm);
+    tr.appendChild(el('td','num mono', fmtB(j.expected)));
+    const pc = j.expected ? Math.min(100, j.progress/j.expected*100) : (j.status==='done'?100:0);
+    const td = el('td'); const b = el('div','bar thin'); const f = el('div'); f.style.width = pc+'%'; b.appendChild(f); td.appendChild(b); tr.appendChild(td);
+    let label = j.status; if (j.status==='done-with-errors') label='done, '+j.filesFailed+' failed'; if (j.verify && j.verify.status==='ok') label+=' · verified'; if (j.verify && j.verify.status==='mismatch') label+=' · '+j.verify.missing+' missing!'; if (j.verify && j.verify.status==='running') label+=' · verifying';
+    const bad = ['failed','needs-attention'].includes(j.status) || (j.verify && j.verify.status==='mismatch');
+    const good = j.status==='done';
+    const sc = el('td'); sc.appendChild(el('span','tag '+(bad?'bad':good?'good':(j.status==='done-with-errors'||j.status==='interrupted')?'warn':''), label)); tr.appendChild(sc);
+    const act = el('td','num'); if (!['done','skipped','running'].includes(j.status)) { const a = el('a','link small','skip'); a.onclick = () => { if (confirm('Skip '+j.name+'? It will not be copied unless you reset it.')) post('skip','?id='+j.id).then(poll); }; act.appendChild(a); } tr.appendChild(act);
+    tb.appendChild(tr);
+  }
+  if (!shown) { const tr=document.createElement('tr'); const td=el('td','faint','Nothing to show.'); td.colSpan=6; tr.appendChild(td); tb.appendChild(tr); }
+
+  // failed files
+  $('failCard').style.display = s.failed.length ? '' : 'none';
+  if (s.failed.length !== failCount) { failCount = s.failed.length; const fc=$('failed'); fc.textContent=''; for (const f of s.failed.slice().reverse()) fc.appendChild(el('div','', f.Path + '  —  ' + (f.Message||('error '+f.Code)))); }
+
+  // events
+  const ev = $('events'); ev.textContent=''; for (const e of (s.events||[]).slice().reverse()) { const d = el('div', e.level, new Date(e.t).toLocaleTimeString()+'  '+e.msg); ev.appendChild(d); }
+}
+
+let misses = 0;
+async function poll(){
+  try { const r = await fetch('/api/status', {cache:'no-store'}); if(!r.ok) throw 0; render(await r.json()); misses = 0; }
+  catch(e){ if (++misses >= 2) { $('pill').className='pill offline'; $('pillText').textContent='Supervisor not running'; $('reason').textContent='This page lost contact with Start-Rescue.ps1. If it was closed, run it again - progress is saved and it resumes where it stopped.'; ['bStart','bPause','bRetry','bVerify'].forEach(i=>$(i).disabled=true); } }
+}
+poll(); setInterval(poll, 2000);
+</script>
+</body>
+</html>
