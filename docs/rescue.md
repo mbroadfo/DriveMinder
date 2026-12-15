@@ -59,14 +59,16 @@ rescue-state/                 plan, state, logs (git-ignored; holds your paths)
 |---|---|
 | A file can't be read | Retried once, then recorded (dashboard + `rescue-state\failed.csv`) and skipped. "Retry failed" does one gentle second pass later. |
 | Source drive disappears | Probed from a separate thread every few seconds. After two misses the copy is paused as **source-lost**, robocopy is killed, and nothing resumes until you press Start. |
-| Source drive hangs | The probe thread stops answering; the dashboard shows "unresponsive" instead of freezing. If robocopy itself is stuck inside the driver and can't be killed, it is set aside and reported. |
-| No progress for 3 min | Flagged. After 15 min robocopy is killed and the job retried; after 3 attempts the job is parked as **needs-attention** and the queue moves on. |
+| Source drive hangs | Each drive has its own probe, so a hung probe leaves the other drive's status available. If Robocopy stays stuck in the driver after termination, the current supervisor blocks new jobs until it exits. |
+| No progress for 3 min | Flagged. After 15 min the supervisor stops Robocopy, parks the copy job as **needs-attention**, and pauses. **Start** advances to the next job. **Retry failed** explicitly requeues the parked copy. |
 | Supervisor script killed | The robocopy it started keeps running. A restarted supervisor re-adopts it. A restart with nothing running always comes up **paused** — it never resumes reading a failing disk by itself. |
 | New drive fills up | The next job isn't started (needs its expected size + 2% + 5 GB free). |
 
-Copy order: tier (1 = personal photos/video/documents, 2 = big libraries, 3 = re-downloadable
-games/temp) → E: before D: (E: reports predictive failure) → smaller jobs first, so more finished
-units exist if a drive dies early. Folders over ~120 GB are split into per-subfolder jobs; each
+Tier 1 runs first, with E: personal content before D: because E: reports predictive failure.
+My Documents and identified personal content go ahead of catch-all jobs on each drive.
+Camera support folders follow the personal jobs on both drives. GoogleDrive stays in tier 1
+to cover possible local-only files. The planner then
+orders comparably ranked jobs by estimated size. Folders over ~120 GB are split into per-subfolder jobs; each
 split also gets a "remainder" job that copies everything else inside it, so files added after the
 cache was built are still copied.
 

@@ -19,9 +19,25 @@ function ConvertTo-CmdArg([string]$s) {
 # The plan file is plain JSON: edit a job's Tier by hand to override any of this.
 $script:RescueTier3 = '(?i)^(steam|steamapps|steamlib|gog|gog games|origin games|epic games|ztemp|temp|tmp|cache|caches|downloads|torrent|\$recycle\.bin|googledrive|windows\.old)$'
 $script:RescueTier1 = '(?i)(gopro|insta360|flir|school videos|home videos|pictures|photo|slideshow|voice recorder|dcim|camera|scanner|receipt|genealog|geneolog|quicken|my documents|training|drafting|tax|family)'
+function Get-RescuePriority($Job) {
+    if ($Job.Tier -ne 1) { return 0 }
+    if ($Job.Source -match '(?i)\\(?:thumb|thumbnails|studio|cache)(?:\\|$)') { return 2 }
+    if ($Job.Kind -in 'root','remainder') { return 1 }
+    return 0
+}
+
+function Sort-RescueJobs($Jobs, [string[]]$Sources) {
+    $driveOrder = @{}
+    for ($i = 0; $i -lt $Sources.Count; $i++) { $driveOrder[$Sources[$i]] = $i }
+    $Jobs | Sort-Object Tier, @{Expression={(Get-RescuePriority $_) -eq 2}}, @{Expression={$driveOrder[$_.Drive]}}, @{Expression={Get-RescuePriority $_}},
+        @{Expression={if ($_.Source -match '(?i)\\My Documents(?:\\|$)') { 0 } else { 1 }}},
+        @{Expression={[int64]$_.BytesExpected}}, Name
+}
+
 function Get-RescueTier([string]$RelativePath) {
     $segs = @($RelativePath.Trim('\') -split '\\' | Where-Object { $_ })
     for ($i = $segs.Count - 1; $i -ge 0; $i--) {
+        if ($segs[$i] -eq 'GoogleDrive') { return 1 }
         if ($segs[$i] -match $script:RescueTier3) { return 3 }
         if ($segs[$i] -match $script:RescueTier1) { return 1 }
     }

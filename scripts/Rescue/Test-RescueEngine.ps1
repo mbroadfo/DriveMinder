@@ -19,8 +19,8 @@
               resumes cleanly once the drive is back
     killsup   the supervisor process is killed mid-copy: robocopy keeps running, a restarted
               supervisor re-adopts it and finishes
-    stall     a robocopy that never makes progress: flagged, killed, retried, parked as
-              needs-attention (the rest of the queue still proceeds)
+    stall     a robocopy that never makes progress: flagged, killed, and parked on the first
+              stall. Only an explicit Start advances the queue.
 
 .EXAMPLE
   .\Test-RescueEngine.ps1
@@ -364,23 +364,27 @@ if (Want 'killsup') {
 if (Want 'stall') {
     Write-Host "`n[stall] robocopy that never makes progress" -ForegroundColor Cyan
     $sc = New-Scenario 'stall'
-    # keep just two jobs so the test stays short (each stalled job costs about 2 x the kill timeout)
+    # Keep two jobs to prove that a hard stall does not start the next job automatically.
     $pl = Read-JsonFile $sc.Plan; $pl.Jobs = @($pl.Jobs | Select-Object -First 2); Write-JsonAtomic $sc.Plan $pl 8
     $stub = Join-Path $sc.Dir 'stuck-robocopy.cmd'
     Set-Content -Path $stub -Value "@echo off`r`nping -n 40 127.0.0.1 >nul" -Encoding ASCII
     try {
-        Start-Supervisor $sc @('-AutoStart', '-RobocopyPath', "`"$stub`"", '-StallSeconds', '3', '-StallKillSeconds', '8', '-MaxAttempts', '2', '-ExitWhenFinished')
-        # -ExitWhenFinished makes the supervisor exit as soon as it is done, so read the outcome from state.json
-        $exited = $sc.Sup.WaitForExit(90000)
-        Check 'supervisor reaches the end and exits (-ExitWhenFinished) instead of hanging on the stuck job' $exited
+        Start-Supervisor $sc @('-AutoStart', '-RobocopyPath', "`"$stub`"", '-StallSeconds', '3', '-StallKillSeconds', '8', '-MaxAttempts', '2')
+        $st = Wait-State $sc 'paused' 30
+        Check 'first hard stall pauses the supervisor' ($st.state -eq 'paused')
+        Start-Sleep -Seconds 2
         $disk = Read-JsonFile (Join-Path $sc.State 'state.json')
         $evs = @($disk.Events | ForEach-Object { $_.msg })
         Check 'stall is flagged before it is killed' (@($evs | Where-Object { $_ -match 'no progress for \d+s' }).Count -ge 1) (($evs | Select-Object -Last 6) -join ' | ')
         Check 'stuck robocopy is killed' (@($evs | Where-Object { $_ -match 'killing robocopy' }).Count -ge 1)
-        $parked = @($disk.Jobs.PSObject.Properties | Where-Object { $_.Value.Status -eq 'needs-attention' })
-        Check 'job is parked as needs-attention after max attempts' ($parked.Count -ge 1) (($disk.Jobs.PSObject.Properties | ForEach-Object { "$($_.Name)=$($_.Value.Status)/$($_.Value.Attempts)" }) -join '; ')
-        Check 'every job was processed (none left pending)' (@($disk.Jobs.PSObject.Properties | Where-Object { $_.Value.Status -in 'pending', 'running' }).Count -eq 0)
-        Check 'final state is finished' ($disk.State -eq 'finished') "state=$($disk.State)"
+        $first = $disk.Jobs.($pl.Jobs[0].Id)
+        $second = $disk.Jobs.($pl.Jobs[1].Id)
+        Check 'stalled job parked after one attempt' ($first.Status -eq 'needs-attention' -and $first.Attempts -eq 1)
+        Check 'next job never started while paused' ($second.Status -eq 'pending' -and $second.Attempts -eq 0)
+        $null = Send-Control $sc 'start'
+        $st = Wait-State $sc 'paused' 30
+        $disk = Read-JsonFile (Join-Path $sc.State 'state.json')
+        Check 'explicit Start advances without retrying the first job' ($disk.Jobs.($pl.Jobs[0].Id).Attempts -eq 1 -and $disk.Jobs.($pl.Jobs[1].Id).Attempts -eq 1)
     } catch { Check 'stall scenario ran without exception' $false $_.Exception.Message; Show-SupLog $sc }
     finally { Close-Scenario $sc }
 }

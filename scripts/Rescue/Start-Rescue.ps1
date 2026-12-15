@@ -10,13 +10,13 @@
       job by job in plan order (irreplaceable material first).
     * Crash-consistent resume: robocopy skips files already copied, so Start after any
       interruption just continues. State lives in rescue-state\state.json (written atomically).
-    * A SEPARATE thread probes each source drive every few seconds. If a drive vanishes the
+    * Each source has its own probe thread. If a drive vanishes the
       copy pauses itself ("source lost") instead of hammering a dead device, and waits for YOU
       to press Start; if the probe thread itself stops hearing back, the drive is shown as
       unresponsive. A hung drive can never freeze the dashboard.
     * Stall watchdog: no log progress and no robocopy I/O for -StallSeconds flags the job;
-      after -StallKillSeconds robocopy is killed, the job is parked and the copy moves on
-      (a job parked -MaxAttempts times is set aside as "needs attention").
+      after -StallKillSeconds robocopy is killed, the job is parked and the run pauses.
+      Start advances the queue. Retry failed explicitly queues a stalled copy again.
     * If this script is killed, a still-running robocopy is re-adopted on restart. Restarting
       always comes up PAUSED unless -AutoStart: it will not resume reading a failing disk by itself.
     * Files that cannot be read are recorded (failed.csv + dashboard) and skipped, never retried
@@ -101,11 +101,23 @@ function Save-State { try { Write-JsonAtomic $statePath $script:S 8 } catch { Wr
 $script:Proc = $null; $script:RunJob = $null; $script:RunMode = 'copy'; $script:Cursor = $null; $script:Stats = $null
 $script:LastActivity = [datetime]::UtcNow; $script:LastIo = [int64]-1; $script:ProcWritten = [int64]0; $script:LastSlowTick = [datetime]::MinValue
 $script:Stalled = $false; $script:Orphans = @(); $script:Samples = New-Object System.Collections.Generic.List[object]
+$script:S.StoppingWorkers = @($script:S.StoppingWorkers | Where-Object { $_ })
+foreach ($entry in $script:S.StoppingWorkers) {
+    $process = Get-Process -Id $entry.Id -ErrorAction SilentlyContinue
+    if ($process -and $process.StartTime.ToUniversalTime().Ticks -eq $entry.StartTicks) {
+        $script:Orphans += $process
+    }
+}
 $script:MissingStreak = @{}; $script:LastProbeAt = @{}; $script:Quit = $false; $script:LastSave = [datetime]::MinValue
 $script:UserStartedAt = [datetime]::MinValue
 
 # ------------------------------------------------------------------ probe thread (a hung drive cannot hang us)
-$Probe = [hashtable]::Synchronized(@{ Stop = $false; Sources = @{}; Dests = @{}; Health = @{} })
+$Probe = [hashtable]::Synchronized(@{
+    Stop = $false
+    Sources = [hashtable]::Synchronized(@{})
+    Dests = [hashtable]::Synchronized(@{})
+    Health = [hashtable]::Synchronized(@{})
+})
 $probeScript = {
     param($Probe, $srcLetters, $dstLetters, $every)
     $lastHealth = [datetime]::MinValue
@@ -140,9 +152,18 @@ $probeScript = {
         Start-Sleep -Seconds $every
     }
 }
-$probePS = [powershell]::Create()
-[void]$probePS.AddScript($probeScript).AddArgument($Probe).AddArgument($srcLetters).AddArgument($dstLetters).AddArgument($ProbeSeconds)
-$probeHandle = $probePS.BeginInvoke()
+$probeWorkers = @(
+    foreach ($letter in $srcLetters) {
+        $worker = [powershell]::Create()
+        [void]$worker.AddScript($probeScript).AddArgument($Probe).AddArgument(@($letter)).AddArgument(@()).AddArgument($ProbeSeconds)
+        [void]$worker.BeginInvoke()
+        $worker
+    }
+    $worker = [powershell]::Create()
+    [void]$worker.AddScript($probeScript).AddArgument($Probe).AddArgument(@()).AddArgument($dstLetters).AddArgument($ProbeSeconds)
+    [void]$worker.BeginInvoke()
+    $worker
+)
 
 function Get-SourceState([string]$Letter) {
     $p = $Probe.Sources[$Letter]
@@ -166,8 +187,9 @@ function Stop-RescueProc {
     try { Stop-Process -Id $procId -Force -ErrorAction SilentlyContinue } catch { }
     $dead = $false; try { $dead = $script:Proc.WaitForExit(8000) } catch { $dead = $true }
     if (-not $dead) {
-        $script:Orphans = @($script:Orphans + $procId)
-        Add-Event 'warn' "robocopy (PID $procId) did not exit after being killed - it is stuck inside the failing drive's I/O and will end when the drive answers or at reboot. Continuing."
+        $script:Orphans = @($script:Orphans + $script:Proc)
+        $script:S.StoppingWorkers += @{ Id = $procId; StartTicks = $script:Proc.StartTime.ToUniversalTime().Ticks }
+        Add-Event 'warn' "Robocopy (PID $procId) is still in I/O. New work is blocked until it exits."
     }
     $script:Proc = $null
 }
@@ -274,16 +296,26 @@ function Step-Running {
         return
     }
     if ($quiet -ge $StallKillSeconds) {
-        Add-Event 'error' ("{0}: no progress for {1:N0} min - killing robocopy and moving on" -f $job.Name, ($quiet / 60))
+        Add-Event 'error' ("{0}: no progress for {1:N0} min - killing robocopy and pausing" -f $job.Name, ($quiet / 60))
+        $mode = $script:RunMode
         Stop-RescueProc; Complete-RunningJob $true "stalled for $([int]($quiet/60)) min with no progress"
+        if ($mode -eq 'copy') { $js.Status = 'needs-attention' }
+        else { $js.Verify.Status = 'error' }
+        Set-RunState 'paused' 'A job stalled and was set aside. Press Start for the next job, or use Retry failed to queue it again.'
     } elseif ($quiet -ge $StallSeconds -and -not $script:Stalled) {
-        $script:Stalled = $true; Add-Event 'warn' ("{0}: no progress for {1}s - the drive may be struggling (will be skipped at {2} min)" -f $job.Name, [int]$quiet, [int]($StallKillSeconds / 60))
+        $script:Stalled = $true; Add-Event 'warn' ("{0}: no progress for {1}s - the run will pause at {2} seconds" -f $job.Name, [int]$quiet, $StallKillSeconds)
     }
 }
 
 function Step-Rescue {
     if ($script:S.State -ne 'running') { return }
     if ($script:Proc) { Step-Running; return }
+    $script:Orphans = @($script:Orphans | Where-Object { -not $_.HasExited })
+    if ($script:Orphans.Count) {
+        Set-RunState 'paused' 'A previous Robocopy process is still exiting. Press Start after it exits.'
+        return
+    }
+    $script:S.StoppingWorkers = @()
     $work = Get-NextWork
     if (-not $work) {
         $bad = @($planJobs | Where-Object { $script:S.Jobs[$_.Id].Status -in 'done-with-errors', 'needs-attention', 'failed' }).Count
@@ -357,7 +389,7 @@ function Get-StatusSnapshot {
                     jobsDone = $nDone; jobsTotal = $planJobs.Count; elapsedSec = $(if ($script:S.StartedUtc) { [int]($now - [datetime]::Parse($script:S.StartedUtc).ToUniversalTime()).TotalSeconds } else { 0 }); written = $script:S.TotalWritten }
         current = $cur; sources = $srcOut; dest = $dstOut; jobs = $jobsOut
         events = @($script:S.Events | Select-Object -Last 60); failed = @($script:S.Failed | Select-Object -Last 100)
-        rateHistory = @($script:Samples | Select-Object -Last 120 | ForEach-Object { [int64]$_.rate }); orphans = $script:Orphans
+        rateHistory = @($script:Samples | Select-Object -Last 120 | ForEach-Object { [int64]$_.rate }); orphans = @($script:Orphans | ForEach-Object Id)
     }
 }
 
@@ -468,7 +500,9 @@ finally {
     if ($script:Proc) { Stop-RescueProc; try { Complete-RunningJob $true 'supervisor shut down' } catch { } }
     $Probe.Stop = $true
     try { $listener.Stop(); $listener.Close() } catch { }
-    try { $probePS.Stop(); $probePS.Dispose() } catch { }
+    foreach ($worker in $probeWorkers) {
+        try { [void]$worker.BeginStop($null, $null) } catch { }
+    }
     Save-State
     Write-Host 'Rescue supervisor stopped. State saved - run it again to continue.' -ForegroundColor Cyan
 }

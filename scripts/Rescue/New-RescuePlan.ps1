@@ -123,7 +123,7 @@ foreach ($drive in $Sources) {
 
 # --- order, number, summarize --------------------------------------------------------------
 $order = @{}; for ($i = 0; $i -lt $Sources.Count; $i++) { $order[$Sources[$i]] = $i }
-$sorted = @($jobs | Sort-Object @{ Expression = { $_.Tier } }, @{ Expression = { $order[$_.Drive] } }, @{ Expression = { if ($null -eq $_.BytesExpected) { 0 } else { $_.BytesExpected } } }, @{ Expression = { $_.Name } })
+$sorted = @(Sort-RescueJobs $jobs $Sources)
 for ($i = 0; $i -lt $sorted.Count; $i++) { $sorted[$i].Id = 'J{0:D3}' -f ($i + 1) }
 
 $used = @{}; $free = @{}
@@ -142,7 +142,7 @@ Write-JsonAtomic $OutPath $plan 6
 
 Write-Host ''
 Write-Host "Rescue plan written: $OutPath" -ForegroundColor Cyan
-Write-Host ("{0} jobs. Order: tier, then {1}, then smallest first." -f $sorted.Count, ($Sources -join ' then ')) -ForegroundColor DarkGray
+Write-Host ("{0} jobs. Order: tier, then {1}, with personal content before catch-all and support folders." -f $sorted.Count, ($Sources -join ' then ')) -ForegroundColor DarkGray
 Write-Host ''
 Write-Host ('{0,-6} {1,-6} {2,6} {3,12}' -f 'Tier', 'Drive', 'Jobs', 'Est. GB') -ForegroundColor Cyan
 foreach ($g in ($sorted | Group-Object Tier, Drive | Sort-Object { $_.Group[0].Tier }, { $order[$_.Group[0].Drive] })) {
