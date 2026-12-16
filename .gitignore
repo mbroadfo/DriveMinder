@@ -10,3 +10,6 @@ desktop.ini
 .vs/
 .vscode/
 *.user
+
+# Rescue state (plan, logs, failed-file lists) names real files from the user's drives
+/rescue-state/
