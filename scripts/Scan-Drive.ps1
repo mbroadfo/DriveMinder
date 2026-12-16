@@ -89,6 +89,25 @@ $fileCachePath = Join-Path $CacheDir "${driveLetter}_files.tsv"
 # folder/file below misses and gets freshly scanned, same as today) ----
 $cacheFolders = @{}       # display path -> cached folder row
 $childrenByParent = @{}   # parent display path -> List[child display path]
+
+# Wall-clock start, taken BEFORE the cache load: loading a big cache (C:'s
+# folder cache is ~150MB) can take minutes in Windows PowerShell's
+# ConvertFrom-Json, and the live view needs to show that time as "loading
+# cache" with a running clock rather than a drive that looks stuck/missing.
+$scanStartedAt = (Get-Date).ToString('o')
+$hashTotal = 0
+$hashDone = 0
+if ($ProgressJson) {
+    try {
+        $j = [pscustomobject]@{
+            DriveRoot = $DriveRoot; Phase = $(if (-not $FullRescan -and (Test-Path $folderCachePath)) { 'loading-cache' } else { 'scanning' })
+            FilesScanned = 0; BytesScanned = 0; CurrentPath = ''; StartedAt = $scanStartedAt
+            ElapsedSec = 0; HashDone = 0; HashTotal = 0; Done = $false; Directories = @()
+        } | ConvertTo-Json -Compress
+        [System.IO.File]::WriteAllText($ProgressJson, $j, (New-Object System.Text.UTF8Encoding($false)))
+    } catch {}
+}
+
 if (-not $FullRescan -and (Test-Path $folderCachePath)) {
     try {
         # NOT `@(Get-Content ... | ConvertFrom-Json)` - wrapping a
@@ -226,6 +245,9 @@ function Write-ProgressSnapshot {
         FilesScanned  = $filesScanned
         BytesScanned  = $bytesScanned
         CurrentPath   = $currentPath
+        StartedAt     = $scanStartedAt
+        HashDone      = $hashDone
+        HashTotal     = $hashTotal
         ElapsedSec    = [math]::Round($progressTimer.Elapsed.TotalSeconds, 1)
         Done          = $Force
         Directories   = @($liveDirs)
@@ -335,6 +357,14 @@ function Scan-Dir {
                 $extTotals[$e.Ext].Bytes += $e.Bytes
             }
             $totalBytes += $ownBytes
+            # Count reused files in the live progress too - otherwise an
+            # incremental run (mostly cache hits) reports ~0 files/bytes the
+            # whole time, so its progress bar and live treemap sit at zero
+            # and the scan looks stuck.
+            foreach ($e in $cacheRow.OwnExt) { $script:filesScanned += $e.Count }
+            $script:bytesScanned += $ownBytes
+            if ($LiveTree) { $script:pendingBytes += $ownBytes }
+            Write-ProgressSnapshot
             $ownExtOut = $cacheRow.OwnExt
             $domExt = $cacheRow.DominantExt
             $domExtBytes = $cacheRow.DominantExtBytes
@@ -546,6 +576,12 @@ foreach ($r in $fileIndexOut) {
     if (-not $bySize.ContainsKey($r.Bytes)) { $bySize[$r.Bytes] = New-Object System.Collections.Generic.List[object] }
     $bySize[$r.Bytes].Add($r)
 }
+# Known-upfront part of the hashing work (partial hashes still needed), so
+# the live view can show a real "n of N" bar for this phase too.
+foreach ($grp in $bySize.Values) {
+    if ($grp.Count -ge 2) { foreach ($r in $grp) { if (-not $r.PartialHash) { $hashTotal++ } } }
+}
+Write-ProgressSnapshot -Force $true
 
 foreach ($kv in $bySize.GetEnumerator()) {
     if ($kv.Value.Count -lt 2) { continue }
@@ -553,6 +589,7 @@ foreach ($kv in $bySize.GetEnumerator()) {
     foreach ($r in $kv.Value) {
         if (-not $r.PartialHash) {
             $r.PartialHash = Get-PartialHash -LongPath (ConvertTo-LongPath $r.Path) -FileSize $r.Bytes
+            $hashDone++
             Write-ProgressSnapshot
             Save-HashCheckpoint
         }
@@ -596,6 +633,26 @@ $hashedFiles = foreach ($r in $fileIndexOut) {
     if ($r.FullHash) { [pscustomobject]@{Path=$r.Path; Bytes=$r.Bytes; LastWrite=$r.LastWrite; FullHash=$r.FullHash} }
 }
 
+# Backup-family candidates for the dashboard's Backups section. Detection
+# here is deliberately narrow and conservative - the scanner only says "this
+# file is shaped like a Quicken backup"; grouping into series, retention
+# and keep/remove decisions all happen client-side in the dashboard.
+#   - *.QDF-backup anywhere (Quicken 2010+ single-file backups)
+#   - legacy multi-file backups (.QDF/.QEL/.QPH/.IDX/.QSD) ONLY when their
+#     immediate parent folder's name contains "backup" - so the live data
+#     file (...\Quicken\M&N-Master.QDF) and Quicken's VALIDATE / Q13Files
+#     conversion leftovers can never be mistaken for a backup.
+# Sourced from the file index, so (like duplicate detection) it only sees
+# files >= -MinHashBytes; every real Quicken backup is far above 1MB.
+$backupFiles = foreach ($r in $fileIndexOut) {
+    $p = $r.Path
+    if ($p -match '(?i)\\DriveMinder Holding\\') { continue } # moved aside by a cleanup run
+    if ($p -match '(?i)\.qdf-backup$' -or
+        ($p -match '(?i)quicken' -and $p -match '(?i)\\[^\\]*backup[^\\]*\\[^\\]+\.(qdf|qel|qph|idx|qsd)$')) {
+        [pscustomobject]@{Path=$p; Bytes=$r.Bytes; LastWrite=$r.LastWrite; FullHash=$r.FullHash}
+    }
+}
+
 $result = [pscustomobject]@{
     DriveRoot     = $DriveRoot
     ScannedAt     = (Get-Date).ToString('o')
@@ -607,6 +664,7 @@ $result = [pscustomobject]@{
     TopExtensions = ($extTotals.GetEnumerator() | ForEach-Object { [pscustomobject]@{Ext=$_.Key; Count=$_.Value.Count; Bytes=$_.Value.Bytes} } | Sort-Object Bytes -Descending | Select-Object -First 80)
     TopFiles      = ($topFiles | Sort-Object Bytes -Descending)
     HashedFiles   = @($hashedFiles)
+    BackupFiles   = @($backupFiles)
     SkippedCount  = $skipped.Count
     SkippedSample = ($skipped | Select-Object -First 30)
     CacheStats    = [pscustomobject]$cacheStats

@@ -49,6 +49,72 @@ header{display:flex; flex-direction:column; gap:6px;}
 header h1{font-size:clamp(28px,5vw,38px); font-weight:800;}
 #liveIndicator .badge{vertical-align:middle; margin-left:8px; font-size:13px; padding:4px 11px;}
 header p{color:var(--text-dim); max-width:65ch; margin:0;}
+.hdr-top{display:flex; align-items:center; justify-content:space-between; gap:10px 16px; flex-wrap:wrap;}
+.hdr-actions{display:flex; align-items:center; gap:12px; flex-wrap:wrap; font-size:13px; color:var(--text-faint);}
+.btn{background:var(--accent); color:var(--surface); border:none; border-radius:8px; padding:8px 16px; font:600 14px 'Source Sans 3',system-ui,sans-serif; cursor:pointer;}
+.btn:hover:not(:disabled){filter:brightness(1.08);}
+.btn:disabled{opacity:.55; cursor:default;}
+.btn[hidden]{display:none;}
+/* ---- Quicken backups section ---- */
+.bk-policy{display:flex; flex-wrap:wrap; align-items:center; gap:8px 18px; font-size:13.5px; color:var(--text-dim); background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:12px 16px;}
+.bk-policy-l{font-weight:600; color:var(--text);}
+.bk-policy input[type=number]{width:56px; font:500 13px 'IBM Plex Mono',monospace; padding:3px 6px; border:1px solid var(--border); border-radius:6px; background:var(--surface-2); color:var(--text);}
+.bk-policy select{font:inherit; font-size:13px; padding:3px 6px; border:1px solid var(--border); border-radius:6px; background:var(--surface-2); color:var(--text);}
+.linkbtn{background:none; border:none; color:var(--accent); cursor:pointer; font:inherit; font-size:13px; padding:0; text-decoration:underline;}
+.bk-stats{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px;}
+.bk-stats .stat-pill .n.good{color:var(--good);}
+.bk-flow{display:flex; align-items:center; gap:10px; flex-wrap:wrap;}
+.bk-arrow{color:var(--text-faint); font-size:20px;}
+.bk-series{margin-bottom:18px;}
+.bk-series h4{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+.bk-series h4 .s{font-family:'IBM Plex Mono'; text-transform:none; letter-spacing:0; font-weight:500; color:var(--text-dim);}
+.bk-row{display:grid; grid-template-columns:minmax(150px,280px) 1fr; gap:4px 12px; align-items:center; padding:5px 0; border-top:1px solid var(--border);}
+.bk-lbl{font-size:12px; line-height:1.3; overflow-wrap:anywhere;}
+.bk-lbl .role{display:inline-block; font-size:10px; font-weight:700; text-transform:uppercase; letter-spacing:.4px; padding:1px 6px; border-radius:10px; margin-right:4px;}
+.role-active{background:var(--good-soft); color:var(--good);}
+.role-archive{background:var(--accent-soft); color:var(--accent);}
+.role-other{background:var(--critical-soft); color:var(--critical);}
+.bk-lbl .p{font-family:'IBM Plex Mono'; color:var(--text-dim); font-size:11px;}
+.bk-lbl .f{color:var(--text-faint); font-size:11px;}
+.bk-track{position:relative; height:22px; background:var(--surface-2); border-radius:5px;}
+.bk-track svg{position:absolute; inset:0; width:100%; height:100%; display:block;}
+.bk-track rect{cursor:pointer;}
+.bk-axis{position:relative; height:16px; font-family:'IBM Plex Mono'; font-size:10.5px; color:var(--text-faint);}
+.bk-axis span{position:absolute; transform:translateX(-50%); white-space:nowrap;}
+.bk-legend{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12px; color:var(--text-dim); margin:4px 0 14px;}
+.bk-legend .sw{display:inline-block; width:10px; height:14px; border-radius:2px; vertical-align:-2px; margin-right:6px;}
+.bk-tip{position:fixed; z-index:20; pointer-events:none; max-width:360px; background:var(--text); color:var(--bg); font-size:12px; line-height:1.4; padding:8px 10px; border-radius:8px; box-shadow:var(--shadow);}
+.bk-tip b{font-family:'IBM Plex Mono'; font-weight:600; overflow-wrap:anywhere;}
+.bk-tip[hidden]{display:none;}
+.bk-loc td.n{font-family:'IBM Plex Mono'; white-space:nowrap; text-align:right;}
+.bk-actions{display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-top:14px;}
+.bk-warn{background:var(--warn-soft); color:var(--text); border-radius:10px; padding:10px 14px; font-size:13.4px; margin-bottom:14px;}
+.bk-warn code, .bk-actions code{font-family:'IBM Plex Mono'; font-size:12px;}
+details.bk-list{margin-top:12px;}
+details.bk-list summary{cursor:pointer; font-weight:600; font-size:13.5px; color:var(--accent);}
+details.bk-list table{margin-top:8px;}
+@media (max-width:640px){ .bk-row{grid-template-columns:1fr;} }
+/* ---- scan activity: moving stripes + live counters, so a long phase
+   (big cache load, hashing) visibly isn't stuck ---- */
+.prog{display:flex; flex-direction:column; gap:5px; padding-top:8px; border-top:1px dashed var(--border);}
+.prog-head{display:flex; justify-content:space-between; gap:8px; font-size:12px; color:var(--text-dim);}
+.prog-head b{color:var(--text); font-weight:600;}
+.prog-bar{height:8px; border-radius:5px; background:var(--surface-2); overflow:hidden; position:relative;}
+.prog-fill{height:100%; border-radius:5px; background-color:var(--accent); transition:width .8s ease;
+  background-image:repeating-linear-gradient(-45deg, rgba(255,255,255,.28) 0 8px, transparent 8px 16px);
+  background-size:22.6px 100%; animation:prog-stripes 1s linear infinite;}
+.prog-fill.indet{position:absolute; width:35%; animation:prog-stripes 1s linear infinite, prog-slide 1.6s ease-in-out infinite;}
+@keyframes prog-stripes{from{background-position:0 0} to{background-position:22.6px 0}}
+@keyframes prog-slide{0%{left:-35%} 100%{left:100%}}
+.prog-meta{font-family:'IBM Plex Mono'; font-size:11px; color:var(--text-faint); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.spin{display:inline-block; width:11px; height:11px; border:2px solid currentColor; border-right-color:transparent; border-radius:50%; animation:spin .8s linear infinite; vertical-align:-1px; margin-right:6px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.badge.pulse{animation:pulse 1.6s ease-in-out infinite;}
+@keyframes pulse{50%{opacity:.45}}
+@media (prefers-reduced-motion: reduce){
+  .prog-fill, .prog-fill.indet, .spin, .badge.pulse{animation:none;}
+  .prog-fill.indet{left:0; width:100%; opacity:.5;}
+}
 .stat-strip{display:flex; flex-wrap:wrap; gap:10px; margin-top:10px;}
 .stat-pill{background:var(--surface); border:1px solid var(--border); border-radius:10px; padding:10px 14px; display:flex; flex-direction:column; gap:2px; min-width:130px;}
 .stat-pill .n{font-family:'IBM Plex Mono'; font-size:19px; font-weight:600;}
@@ -124,7 +190,13 @@ footer{color:var(--text-faint); font-size:12px; border-top:1px solid var(--borde
 
 <div class="wrap">
   <header>
-    <h1>DriveMinder <span id="liveIndicator"></span></h1>
+    <div class="hdr-top">
+      <h1>DriveMinder <span id="liveIndicator"></span></h1>
+      <div class="hdr-actions">
+        <span id="scanStamp"></span>
+        <button class="btn" id="refreshBtn" type="button" hidden>Refresh</button>
+      </div>
+    </div>
     <p id="subhead">A byte-level survey of this PC's drives — what's OS, personal data, backup, or just sitting there.</p>
     <div class="stat-strip" id="statStrip"></div>
   </header>
@@ -145,6 +217,22 @@ footer{color:var(--text-faint); font-size:12px; border-top:1px solid var(--borde
     <div class="tabbar" id="tabbar" style="margin-top:14px;"></div>
     <div id="tabpanels"></div>
   </section>
+
+  <section id="backupsSection">
+    <div class="section-head"><h2>Quicken backups</h2><span class="sub">A schedule in the active folder · one copy of every backup in the archive</span></div>
+    <div class="bk-policy" id="bkPolicy" style="margin-top:14px;">
+      <span class="bk-policy-l">Active-folder schedule:</span>
+      <label>every backup for <input type="number" min="0" max="365" data-k="days"> days</label>
+      <label>weekly for <input type="number" min="0" max="104" data-k="weeks"> weeks</label>
+      <label>monthly for <input type="number" min="0" max="240" data-k="months"> months</label>
+      <label><input type="checkbox" data-k="yearly"> yearly, forever</label>
+      <label>pre-update backups <select data-k="releases"><option value="all">one per release</option><option value="2y">last 2 years</option><option value="none">none</option></select></label>
+      <button type="button" class="linkbtn" id="bkPolicyReset">reset</button>
+    </div>
+    <div id="backupBody" style="margin-top:16px;"></div>
+  </section>
+
+  <div class="bk-tip" id="bkTip" hidden></div>
 
   <footer id="footerNote"></footer>
 </div>
@@ -615,8 +703,458 @@ function detectOpportunities(drives){
     }
   });
 
+  // 8. Quicken backups - summary of the plan in the "Quicken backups" section
+  if(drives.some(d => (d.scan.BackupFiles||[]).length)){
+    const plan = buildBackupPlan(drives, bkPolicy, new Date());
+    if(plan){
+      const freed = Object.values(plan.freedByDrive).reduce((a,b)=>a+b, 0);
+      if(freed > 1*GiB){
+        cards.push({tag:'review', title:'Quicken backups: too many copies', amt:`~${fmt(freed)} reclaimable`,
+          drives:Object.keys(plan.freedByDrive).sort().map(d=>d+':').join(', '),
+          text:`${plan.units.length} backup copies (${plan.versions.length} distinct) across ${plan.locations.length} folders. Keeping a schedule in the active folder plus one archive copy of everything frees this much. See <a href="#backupsSection">Quicken backups</a> below for the full plan.`,
+          paths:[plan.activeFolder ? plan.activeFolder+'  (active)' : ''].filter(Boolean)});
+      }
+    }
+  }
+
   return cards;
 }
+
+/* ================= QUICKEN BACKUPS =================
+   Strategy (agreed with the user):
+     - the ACTIVE backup folder (where Quicken currently writes) is thinned
+       to a grandfather-father-son schedule;
+     - an ARCHIVE on the backup drive holds exactly one copy of every
+       distinct backup ever found (built by scripts\Archive-QuickenBackups.ps1);
+     - every other copy anywhere is a duplicate and can go once archived.
+   This section only plans and visualizes. The cleanup it offers is a
+   generated PowerShell script that the user runs themselves, which
+   re-verifies every file's SHA-256 against the archive manifest before
+   moving it to a holding folder (never deletes). */
+const ARCHIVE_ROOT = 'F:\\DriveMinder Archive\\Quicken';
+const BK_POLICY_DEFAULT = {days:14, weeks:8, months:24, yearly:true, releases:'all'};
+let bkPolicy = (()=>{ try { return {...BK_POLICY_DEFAULT, ...JSON.parse(localStorage.getItem('dm.bkPolicy')||'{}')}; } catch(e){ return {...BK_POLICY_DEFAULT}; } })();
+function saveBkPolicy(){ try { localStorage.setItem('dm.bkPolicy', JSON.stringify(bkPolicy)); } catch(e){} }
+
+const bkDirOf = p => p.slice(0, p.lastIndexOf('\\'));
+const bkBaseOf = p => p.slice(p.lastIndexOf('\\')+1);
+const bkUnder = (p, root) => p.toLowerCase().startsWith(root.toLowerCase()+'\\');
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+/* Name shapes seen on real drives:
+     M&N-Master-2025-03-04.QDF-backup              (manual backup)
+     M&N-Master-2026-11-16.AM11.37.QDF-backup      (automatic backup, with time)
+     M&N-Master-R-69.53-2026-11-16.QDF-backup      (pre-update backup: release, then date)
+     M&N-Master-2019-10-20.PM04.25-R-22.12.QDF-backup  (2019-21 pre-update: date, then release)
+     M&N-Master-R-45.11.QDF-backup                 (older pre-update backup, no date)
+     M&N-Master.QDF-backup                         (undated - falls back to modified time)
+   Series = the data file's name (M&N-Master) for all of them. */
+function parseQdfBackupName(name, lastWrite){
+  let stem = name.replace(/\.qdf-backup$/i, '');
+  let release = null, major = null;
+  const rm = stem.match(/-R-(\d+)\.(\d+)/i); // release marker can sit before or after the date
+  if(rm){ release = `${rm[1]}.${rm[2]}`; major = +rm[1]; stem = stem.replace(rm[0], ''); }
+  let date = null;
+  const dm = stem.match(/^(.*?)-(\d{4})-(\d{2})-(\d{2})(?:\.(AM|PM)(\d{2})\.(\d{2}))?$/i);
+  if(dm){
+    const h = dm[6] ? (+dm[6] % 12) + (dm[5].toUpperCase()==='PM' ? 12 : 0) : 12;
+    date = new Date(+dm[2], +dm[3]-1, +dm[4], h, dm[7] ? +dm[7] : 0);
+    stem = dm[1];
+  }
+  return {series:stem, date:date || new Date(lastWrite), release, major};
+}
+
+/* One "unit" = one restorable backup at one location: a single .QDF-backup
+   file, or a legacy multi-file set (same base name, same folder). */
+function buildBackupUnits(drives){
+  const units = [], legacy = new Map();
+  drives.forEach(d => (d.scan.BackupFiles||[]).forEach(f => {
+    if(/\\DriveMinder Holding\\/i.test(f.Path)) return; // already moved aside by a cleanup run
+    const name = bkBaseOf(f.Path);
+    if(/\.qdf-backup$/i.test(name)){
+      const info = parseQdfBackupName(name, f.LastWrite);
+      units.push({kind:'qdf', path:f.Path, folder:bkDirOf(f.Path), name, bytes:f.Bytes, files:[f], ...info,
+        ids:[f.FullHash ? 'h:'+f.FullHash : null, 'n:'+name.toLowerCase()+'|'+f.Bytes].filter(Boolean)});
+    } else {
+      const folder = bkDirOf(f.Path), stem = name.replace(/\.[^.]+$/, '');
+      const k = (folder+'\\'+stem).toLowerCase();
+      if(!legacy.has(k)) legacy.set(k, {kind:'legacy', folder, stem, name:stem+'.QDF (+ .QEL/.QPH/.IDX)', path:folder+'\\'+stem+'.*', files:[]});
+      legacy.get(k).files.push(f);
+    }
+  }));
+  for(const u of legacy.values()){
+    if(!u.files.some(f => /\.qdf$/i.test(f.Path))) continue; // stray .IDX etc without its data file isn't a restorable backup
+    u.bytes = u.files.reduce((a,f)=>a+f.Bytes, 0);
+    u.date = new Date(Math.max(...u.files.map(f => +new Date(f.LastWrite))));
+    u.series = 'Older-format backups (pre-2010)';
+    u.release = null;
+    u.ids = ['s:'+u.files.map(f => bkBaseOf(f.Path).toLowerCase()+'|'+f.Bytes).sort().join(';')];
+    units.push(u);
+  }
+  return units;
+}
+
+/* Distinct backups ("versions"): copies are linked when they share a
+   content hash, OR the same file name + exact size. The scanner only hashes
+   files whose size collides on the SAME drive, so a copy on C: and its twin
+   on F: usually have no hash to compare - but a Quicken backup's name
+   carries its date (and often time) and its size is exact to the byte, so
+   name+size is a strong match. The cleanup script never relies on this: it
+   re-hashes every file and only moves ones whose hash is in the archive. */
+function groupBackupVersions(units){
+  const parent = units.map((_, i) => i);
+  const find = i => parent[i] === i ? i : (parent[i] = find(parent[i]));
+  const firstById = new Map();
+  units.forEach((u, i) => u.ids.forEach(id => {
+    if(firstById.has(id)) parent[find(i)] = find(firstById.get(id)); else firstById.set(id, i);
+  }));
+  const groups = new Map();
+  units.forEach((u, i) => { const r = find(i); if(!groups.has(r)) groups.set(r, []); groups.get(r).push(u); });
+  return [...groups.values()].map(copies => {
+    // Prefer a copy whose name carries a date, so the version's date is the
+    // backup's own timestamp rather than whenever a copy was last touched.
+    const rep = copies.find(c => c.kind==='qdf' && /\d{4}-\d{2}-\d{2}/.test(c.name)) || copies[0];
+    const v = {copies, series:rep.series, date:rep.date, release:rep.release, major:rep.major, bytes:rep.bytes, name:rep.name, kind:rep.kind};
+    copies.forEach(c => c.version = v);
+    return v;
+  });
+}
+
+function weekKey(d){ const t = new Date(d); t.setHours(0,0,0,0); t.setDate(t.getDate() - t.getDay()); return ymd(t); }
+
+/* Grandfather-father-son over the backups in ONE active folder for ONE
+   series (items: {date, major}). Calendar windows: "weekly for 8 weeks"
+   keeps the newest backup in each of the last 8 calendar weeks; "yearly"
+   keeps the newest of every year (i.e. the year-end state).
+   Returns Map(item -> reason). */
+function applyBackupSchedule(items, policy, today){
+  const act = items.slice().sort((a,b) => b.date - a.date);
+  const keep = new Map();
+  const mark = (v, why) => { if(!keep.has(v)) keep.set(v, why); };
+  const ageDays = v => (today - v.date) / 864e5;
+  if(act[0]) mark(act[0], 'newest backup');
+  act.forEach(v => { if(ageDays(v) <= policy.days) mark(v, `within the last ${policy.days} days`); });
+  const newestPer = (keyFn, inWindow, why) => {
+    const seen = new Set();
+    act.forEach(v => { if(!inWindow(v)) return; const k = keyFn(v.date); if(!seen.has(k)){ seen.add(k); mark(v, why(k)); } });
+  };
+  newestPer(weekKey, v => ageDays(v) <= policy.weeks*7, k => `weekly · week of ${k}`);
+  newestPer(d => ymd(d).slice(0,7), v => ageDays(v) <= policy.months*30.44, k => `monthly · ${k}`);
+  if(policy.yearly) newestPer(d => String(d.getFullYear()), () => true, k => `yearly · ${k}`);
+  if(policy.releases !== 'none'){
+    const seen = new Set();
+    act.forEach(v => {
+      if(v.major == null || seen.has(v.major)) return;
+      if(policy.releases === '2y' && ageDays(v) > 730) return;
+      seen.add(v.major); mark(v, `pre-update backup · Quicken release R${v.major}`);
+    });
+  }
+  return keep;
+}
+
+function buildBackupPlan(drives, policy, today){
+  const units = buildBackupUnits(drives);
+  if(!units.length) return null;
+  const versions = groupBackupVersions(units);
+
+  // Active folders = any folder (outside the archive) that has received a
+  // backup in the last ACTIVE_DAYS. On the real machine there are two:
+  // Quicken's automatic backups (C:\...\Quicken\BACKUP, names with a time)
+  // and manual ones (D:\My Documents\Quicken\Backup) - both live.
+  const ACTIVE_DAYS = 60;
+  const lastByFolder = new Map();
+  units.filter(u => !bkUnder(u.path, ARCHIVE_ROOT)).forEach(u => {
+    const k = u.folder.toLowerCase();
+    if(!lastByFolder.has(k) || u.date > lastByFolder.get(k)) lastByFolder.set(k, u.date);
+  });
+  const activeFolders = new Set([...lastByFolder].filter(([, d]) => (today - d) / 864e5 <= ACTIVE_DAYS).map(([k]) => k));
+
+  units.forEach(u => {
+    u.role = bkUnder(u.path, ARCHIVE_ROOT) ? 'archive' : activeFolders.has(u.folder.toLowerCase()) ? 'active' : 'other';
+  });
+  versions.forEach(v => { v.archived = v.copies.some(c => c.role==='archive'); });
+  const bySeries = new Map();
+  versions.forEach(v => { if(!bySeries.has(v.series)) bySeries.set(v.series, []); bySeries.get(v.series).push(v); });
+
+  // Schedule runs per (active folder, series), one item per distinct backup
+  // in that folder - so each active folder keeps its own complete schedule.
+  const groups = new Map();
+  units.filter(u => u.role==='active').forEach(u => {
+    const k = u.folder.toLowerCase() + '|' + u.version.series;
+    if(!groups.has(k)) groups.set(k, new Map());
+    const g = groups.get(k);
+    if(!g.has(u.version)) g.set(u.version, u); // first copy of a version in this folder represents it
+  });
+  const keepUnit = new Map(); // unit -> reason
+  for(const g of groups.values()){
+    const items = [...g.entries()].map(([v, u]) => ({date:v.date, major:v.major, unit:u}));
+    for(const [it, why] of applyBackupSchedule(items, policy, today)) keepUnit.set(it.unit, why);
+  }
+  const representing = new Set([...groups.values()].flatMap(g => [...g.values()]));
+
+  // Decide every copy.
+  versions.forEach(v => {
+    const pend = v.archived ? '' : ' (once archived)';
+    v.copies.filter(c => c.role==='archive').forEach((c, i) =>
+      c.decision = i === 0 ? {act:'archive', why:'the archive copy'} : {act:'remove', why:'extra copy inside the archive'});
+    v.copies.filter(c => c.role==='active').forEach(c =>
+      c.decision = !representing.has(c) ? {act:'remove', why:'same backup twice in this folder'+pend}
+                 : keepUnit.has(c) ? {act:'keep', why:keepUnit.get(c)}
+                 : {act:'thin', why:'outside the schedule - stays in the archive'+pend});
+    v.copies.filter(c => c.role==='other').forEach(c =>
+      c.decision = {act:'remove', why:(v.archived ? 'duplicate - the archive has this backup' : 'duplicate - the archive will hold this backup')});
+  });
+  const activeFolder = [...new Set(units.filter(u => u.role==='active').map(u => u.folder))].join('  +  ');
+  const keep = keepUnit;
+
+  const sumB = list => list.reduce((a, u) => a + u.bytes, 0);
+  const driveOf = p => p.slice(0, 1).toUpperCase();
+  const freedByDrive = {};
+  units.filter(u => u.decision.act==='remove' || u.decision.act==='thin')
+       .forEach(u => { const d = driveOf(u.path); freedByDrive[d] = (freedByDrive[d]||0) + u.bytes; });
+  const toArchive = versions.filter(v => !v.archived);
+
+  // Locations, for the timeline rows and the table.
+  const locs = new Map();
+  units.forEach(u => {
+    const k = u.folder.toLowerCase();
+    if(!locs.has(k)) locs.set(k, {folder:u.folder, role:u.role, units:[]});
+    locs.get(k).units.push(u);
+  });
+  const roleOrder = {active:0, other:1, archive:2};
+  const locations = [...locs.values()].sort((a,b) => roleOrder[a.role]-roleOrder[b.role] || sumB(b.units)-sumB(a.units));
+
+  return {
+    units, versions, bySeries, activeFolder, locations, keep, freedByDrive, toArchive,
+    bytesNow: sumB(units),
+    bytesAfter: sumB(units.filter(u => u.decision.act==='keep' || u.decision.act==='archive')) + toArchive.reduce((a,v)=>a+v.bytes, 0),
+    archiveExists: units.some(u => u.role==='archive'),
+    archiveBytesNeeded: toArchive.reduce((a,v)=>a+v.bytes, 0),
+  };
+}
+
+const BK_COLORS = {keep:'var(--good)', thin:'var(--warn)', remove:'var(--critical)', archive:'var(--accent)'};
+const BK_LABELS = {keep:'Keep (schedule)', thin:'Thin from active folder', remove:'Remove duplicate', archive:'In archive'};
+let bkTipItems = [];
+let bkLastSig = '';
+
+function renderBackups(payload){
+  const body = document.getElementById('backupBody');
+  const drives = (payload.drives||[]).filter(d => d.scan && d.scan.Done);
+  const today = payload.generatedAt ? new Date(payload.generatedAt) : new Date();
+  // Live mode re-renders every 1.5s; only rebuild this (heavy, interactive)
+  // section when its inputs actually change, so open details/hover survive.
+  const sig = JSON.stringify([drives.map(d => d.letter + (d.scan.ScannedAt||'')), bkPolicy]);
+  if(sig === bkLastSig) return;
+  bkLastSig = sig;
+
+  if(!drives.length){ body.innerHTML = '<div class="empty">Available once a drive finishes scanning.</div>'; return; }
+  if(!drives.some(d => Array.isArray(d.scan.BackupFiles))){
+    body.innerHTML = '<div class="empty">This report was made before backup detection existed - run a new scan to see the backup plan.</div>'; return;
+  }
+  const plan = buildBackupPlan(drives, bkPolicy, today);
+  if(!plan){ body.innerHTML = '<div class="empty">No Quicken backups found on the scanned drives.</div>'; return; }
+
+  const fDrive = (payload.drives||[]).find(d => d.letter === ARCHIVE_ROOT[0]);
+  const freedTotal = Object.values(plan.freedByDrive).reduce((a,b)=>a+b, 0);
+  const keptActive = plan.units.filter(u => u.decision.act==='keep').length;
+  const activeCount = plan.units.filter(u => u.role==='active').length;
+
+  let html = '';
+  if(!plan.archiveExists){
+    html += `<div class="bk-warn"><b>The archive doesn't exist yet.</b> Everything marked for removal below waits on it: run
+      <code>scripts\\Archive-QuickenBackups.ps1</code> (dry run) then <code>-Execute</code> to copy
+      ${plan.toArchive.length} backups (${fmt(plan.archiveBytesNeeded)}) to <code>${escapeHtml(ARCHIVE_ROOT)}</code>${fDrive ? ` - ${ARCHIVE_ROOT[0]}: has ${fmt(fDrive.freeBytes)} free` : ''}. Then rescan.</div>`;
+  } else if(plan.toArchive.length){
+    html += `<div class="bk-warn"><b>${plan.toArchive.length} backup(s) (${fmt(plan.archiveBytesNeeded)}) aren't in the archive yet</b> - re-run <code>scripts\\Archive-QuickenBackups.ps1 -Execute</code>, then rescan. Their removals are held back until then.</div>`;
+  }
+
+  html += `<div class="bk-stats">
+    <div class="stat-pill"><div class="n">${plan.versions.length}</div><div class="l">Distinct backups</div></div>
+    <div class="stat-pill"><div class="n">${plan.units.length}</div><div class="l">Copies on disk</div></div>
+    <div class="bk-flow">
+      <div class="stat-pill"><div class="n">${fmt(plan.bytesNow)}</div><div class="l">Space used now</div></div>
+      <span class="bk-arrow">→</span>
+      <div class="stat-pill"><div class="n">${fmt(plan.bytesAfter)}</div><div class="l">After cleanup + archive</div></div>
+    </div>
+    <div class="stat-pill"><div class="n good">${fmt(freedTotal)}</div><div class="l">Freed: ${Object.entries(plan.freedByDrive).sort().map(([d,b]) => `${d}: ${fmt(b)}`).join(' · ')}</div></div>
+    <div class="stat-pill"><div class="n">${keptActive} / ${activeCount}</div><div class="l">Kept in active folder</div></div>
+  </div>`;
+
+  html += `<div class="bk-legend">${Object.keys(BK_COLORS).map(k =>
+    `<span><span class="sw" style="background:${BK_COLORS[k]}"></span>${BK_LABELS[k]}</span>`).join('')}
+    <span><span class="sw" style="background:var(--accent);opacity:.3"></span>Planned archive copy</span>
+    <span style="color:var(--text-faint)">Hover a mark for details</span></div>`;
+
+  bkTipItems = [];
+  const seriesList = [...plan.bySeries.entries()].sort((a,b) => b[1].length - a[1].length);
+  for(const [series, versions] of seriesList){
+    const t0 = Math.min(...versions.map(v => +v.date)), t1 = Math.max(+today, ...versions.map(v => +v.date));
+    const span = Math.max(1, t1 - t0);
+    const x = d => 4 + ((+d - t0) / span) * 992;
+    const seriesUnits = versions.flatMap(v => v.copies);
+    const rows = plan.locations.filter(l => l.role !== 'archive')
+      .map(l => ({...l, units:l.units.filter(u => u.version.series === series)})).filter(l => l.units.length);
+    // Archive row: real archive copies plus planned (ghost) marks for the rest.
+    rows.push({folder:ARCHIVE_ROOT, role:'archive', units:seriesUnits.filter(u => u.role==='archive'),
+      planned:versions.filter(v => !v.archived)});
+
+    const sBytes = seriesUnits.reduce((a,u)=>a+u.bytes, 0);
+    html += `<div class="panel-box bk-series"><h4><span>${escapeHtml(series)}</span>
+      <span class="s">${versions.length} backups · ${ymd(new Date(t0))} → ${ymd(new Date(Math.max(...versions.map(v=>+v.date))))} · ${fmt(sBytes)} on disk</span></h4>`;
+    for(const r of rows){
+      const roleTxt = r.role==='active' ? 'active' : r.role==='archive' ? (plan.archiveExists ? 'archive' : 'archive · planned') : 'duplicates';
+      const freed = r.units.filter(u => u.decision.act==='remove' || u.decision.act==='thin').reduce((a,u)=>a+u.bytes, 0);
+      const marks = r.units.map(u => {
+        const i = bkTipItems.push(u) - 1;
+        return `<rect data-i="${i}" x="${x(u.version.date).toFixed(1)}" y="2" width="3" height="18" rx="1" fill="${BK_COLORS[u.decision.act]}"/>`;
+      }).join('') + (r.planned||[]).map(v => {
+        const i = bkTipItems.push({planned:true, version:v, path:ARCHIVE_ROOT+'\\'+(v.kind==='qdf' ? v.series+'\\'+v.name : 'Older format\\'+v.name), bytes:v.bytes}) - 1;
+        return `<rect data-i="${i}" x="${x(v.date).toFixed(1)}" y="2" width="3" height="18" rx="1" fill="${BK_COLORS.archive}" opacity=".3"/>`;
+      }).join('');
+      html += `<div class="bk-row">
+        <div class="bk-lbl"><span class="role role-${r.role}">${roleTxt}</span><span class="p">${escapeHtml(r.folder)}</span><br>
+          <span class="f">${r.units.length} on disk · ${fmt(r.units.reduce((a,u)=>a+u.bytes,0))}${freed ? ` · frees ${fmt(freed)}` : ''}${r.planned && r.planned.length ? ` · ${r.planned.length} to copy here (${fmt(r.planned.reduce((a,v)=>a+v.bytes,0))})` : ''}</span></div>
+        <div class="bk-track"><svg viewBox="0 0 1000 22" preserveAspectRatio="none">${marks}</svg></div>
+      </div>`;
+    }
+    // year axis
+    const y0 = new Date(t0).getFullYear(), y1 = new Date(t1).getFullYear();
+    const stepY = Math.max(1, Math.ceil((y1 - y0 + 1) / 12));
+    let axis = '';
+    for(let y = y0 + 1; y <= y1; y += stepY){ const p = x(new Date(y, 0, 1)) / 10; if(p > 2 && p < 98) axis += `<span style="left:${p}%">${y}</span>`; }
+    html += `<div class="bk-row" style="border-top:none;padding-top:0"><div></div><div class="bk-axis">${axis}</div></div></div>`;
+  }
+
+  // Location table
+  html += `<div class="panel-box"><h4>By location</h4><div class="tablewrap"><table class="bk-loc">
+    <thead><tr><th>Folder</th><th>Role</th><th style="text-align:right">Copies</th><th style="text-align:right">Now</th><th style="text-align:right">Kept</th><th style="text-align:right">Freed</th></tr></thead><tbody>
+    ${plan.locations.map(l => {
+      const now = l.units.reduce((a,u)=>a+u.bytes,0);
+      const kept = l.units.filter(u => u.decision.act==='keep' || u.decision.act==='archive').reduce((a,u)=>a+u.bytes,0);
+      return `<tr><td class="p">${escapeHtml(l.folder)}</td><td><span class="role role-${l.role}">${l.role==='other' ? 'duplicates' : l.role}</span></td><td class="n">${l.units.length}</td><td class="n">${fmt(now)}</td><td class="n">${fmt(kept)}</td><td class="n">${fmt(now-kept)}</td></tr>`;
+    }).join('')}
+    </tbody></table></div>`;
+
+  const removals = plan.units.filter(u => u.decision.act==='remove' || u.decision.act==='thin')
+    .sort((a,b) => a.folder.localeCompare(b.folder) || a.version.date - b.version.date);
+  html += `<details class="bk-list"><summary>Everything the cleanup would move to the holding folder (${removals.length} backups, ${fmt(freedTotal)})</summary>
+    <div class="tablewrap"><table><thead><tr><th>Backup</th><th>Date</th><th style="text-align:right">Size</th><th>Why</th></tr></thead><tbody>
+    ${removals.map(u => `<tr><td class="p">${escapeHtml(u.path)}</td><td class="s">${ymd(u.version.date)}</td><td class="s">${fmt(u.bytes)}</td><td>${escapeHtml(u.decision.why)}</td></tr>`).join('')}
+    </tbody></table></div></details>`;
+
+  const ready = removals.filter(u => u.version.archived);
+  html += `<div class="bk-actions">
+      <button class="btn" type="button" id="bkScriptBtn" ${ready.length ? '' : 'disabled'}>Download cleanup script (${ready.length} backups, ${fmt(ready.reduce((a,u)=>a+u.bytes,0))})</button>
+      <span style="font-size:12.5px;color:var(--text-faint)">${ready.length
+        ? `Dry run by default; <code>-Execute</code> moves files to a <code>DriveMinder Holding</code> folder on the same drive, only after confirming each one's SHA-256 is in the archive.`
+        : `Enabled once backups are in the archive - nothing can be removed before its archive copy exists.`}</span>
+    </div></div>`;
+
+  body.innerHTML = html;
+  const btn = document.getElementById('bkScriptBtn');
+  if(btn) btn.onclick = () => downloadCleanupScript(ready, payload);
+}
+
+function downloadCleanupScript(items, payload){
+  const q = s => `'${String(s).replace(/'/g, "''")}'`;
+  const lines = items.flatMap(u => u.files.map(f =>
+    `    @{ Path = ${q(f.Path)}; Why = ${q(u.decision.why)} }`));
+  const ps = `# DriveMinder - Quicken backup cleanup
+# Generated ${new Date().toLocaleString()} from the scan of ${payload.machine} (${payload.generatedAt}).
+#
+# Dry run by default - prints what it would do. Add -Execute to act.
+# Safety: a file is moved ONLY if its SHA-256 (computed now, not from the
+# scan) is listed in the archive manifest AND that archive copy still exists
+# at a different path. Files are MOVED to "<drive>:\\DriveMinder Holding\\<timestamp>\\"
+# on their own drive (instant, no copying) with a log of what moved where.
+# Nothing is deleted: empty the holding folder yourself once you're sure.
+param([switch]$Execute)
+$ErrorActionPreference = 'Stop'
+$ArchiveRoot = ${q(ARCHIVE_ROOT)}
+$manifestPath = Join-Path $ArchiveRoot 'manifest.csv'
+if (-not (Test-Path -LiteralPath $manifestPath)) { throw "Archive manifest not found at $manifestPath - run Archive-QuickenBackups.ps1 -Execute first." }
+$archived = @{}
+foreach ($m in (Import-Csv -LiteralPath $manifestPath)) {
+    if (Test-Path -LiteralPath $m.ArchivePath) { $archived[$m.Sha256] = $m.ArchivePath }
+}
+$items = @(
+${lines.join("\n")}
+)
+$stamp = Get-Date -Format 'yyyy-MM-dd_HHmmss'
+$log = New-Object System.Collections.Generic.List[object]
+$moved = 0; $movedBytes = [int64]0; $skipped = 0
+foreach ($it in $items) {
+    $p = $it.Path
+    if (-not (Test-Path -LiteralPath $p)) { Write-Host "  gone     $p" -ForegroundColor DarkGray; $skipped++; continue }
+    $len = (Get-Item -LiteralPath $p).Length
+    $h = (Get-FileHash -LiteralPath $p -Algorithm SHA256).Hash.ToLower()
+    $arch = $archived[$h]
+    if (-not $arch) { Write-Host "  SKIP     $p  (content not in archive)" -ForegroundColor Yellow; $skipped++; continue }
+    if ($arch -ieq $p) { Write-Host "  SKIP     $p  (this IS the archive copy)" -ForegroundColor Yellow; $skipped++; continue }
+    $dest = Join-Path ($p.Substring(0,3) + 'DriveMinder Holding\\' + $stamp) $p.Substring(3)
+    if ($Execute) {
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $dest) | Out-Null
+        Move-Item -LiteralPath $p -Destination $dest
+        $log.Add([pscustomobject]@{ OriginalPath = $p; HoldingPath = $dest; Sha256 = $h; Bytes = $len; ArchiveCopy = $arch; Why = $it.Why })
+        Write-Host "  moved    $p" -ForegroundColor Green
+    } else {
+        Write-Host "  would move  $p  ($([math]::Round($len/1MB)) MB) - $($it.Why)"
+    }
+    $moved++; $movedBytes += $len
+}
+if ($Execute -and $log.Count) {
+    foreach ($drive in ($log | ForEach-Object { $_.OriginalPath.Substring(0,3) } | Sort-Object -Unique)) {
+        $logPath = Join-Path ($drive + 'DriveMinder Holding\\' + $stamp) 'moved-files.csv'
+        $log | Where-Object { $_.OriginalPath.StartsWith($drive) } | Export-Csv -LiteralPath $logPath -NoTypeInformation -Encoding UTF8
+        Write-Host "Log: $logPath"
+    }
+}
+$verb = if ($Execute) { 'Moved' } else { 'Would move' }
+Write-Host ("{0} {1} file(s), {2:N1} GB. Skipped {3}." -f $verb, $moved, ($movedBytes/1GB), $skipped) -ForegroundColor Cyan
+if (-not $Execute) { Write-Host "Dry run only. Re-run with -Execute to move them." -ForegroundColor Cyan }
+`;
+  // BOM: Windows PowerShell 5.1 reads a BOM-less script as ANSI, which would
+  // garble any non-ASCII character in a path.
+  const blob = new Blob(['\uFEFF' + ps.replace(/\n/g, '\r\n')], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'DriveMinder-Backup-Cleanup.ps1';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}
+
+/* policy controls + tooltip (wired once; the section re-renders around them) */
+(function wireBackupControls(){
+  const box = document.getElementById('bkPolicy');
+  const sync = () => box.querySelectorAll('[data-k]').forEach(el => {
+    const k = el.dataset.k; if(el.type === 'checkbox') el.checked = !!bkPolicy[k]; else el.value = bkPolicy[k];
+  });
+  sync();
+  box.addEventListener('change', e => {
+    const el = e.target, k = el.dataset.k; if(!k) return;
+    bkPolicy[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Math.max(0, +el.value || 0) : el.value;
+    saveBkPolicy(); renderBackups(lastPayload);
+  });
+  document.getElementById('bkPolicyReset').onclick = () => { bkPolicy = {...BK_POLICY_DEFAULT}; saveBkPolicy(); sync(); renderBackups(lastPayload); };
+
+  const tip = document.getElementById('bkTip');
+  const body = document.getElementById('backupBody');
+  body.addEventListener('mousemove', e => {
+    const r = e.target.closest && e.target.closest('rect[data-i]');
+    if(!r){ tip.hidden = true; return; }
+    const u = bkTipItems[+r.dataset.i]; if(!u) return;
+    const v = u.version;
+    const d = u.planned ? {act:'archive', why:'will be copied here by Archive-QuickenBackups.ps1'} : u.decision;
+    tip.innerHTML = `<b>${escapeHtml(u.path)}</b><br>${ymd(v.date)} · ${fmt(u.bytes)}${v.copies.length > 1 ? ` · ${v.copies.length} copies on disk` : ''}<br>
+      <span style="color:${BK_COLORS[d.act]};filter:brightness(1.4)">■</span> ${u.planned ? 'Planned archive copy' : BK_LABELS[d.act]} - ${escapeHtml(d.why)}`;
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.min(window.innerWidth - w - 8, e.clientX + 14) + 'px';
+    tip.style.top = (e.clientY + 16 + h > window.innerHeight ? e.clientY - h - 10 : e.clientY + 16) + 'px';
+  });
+  body.addEventListener('mouseleave', () => { tip.hidden = true; });
+})();
 
 /* ================= RENDER =================
    renderAll() is called once for the final static report (real data
@@ -626,6 +1164,66 @@ function detectOpportunities(drives){
    out of sync with each other. */
 let activeDriveLetter = null;
 let lastPayload = PAYLOAD;
+
+/* The live view rebuilds its HTML every poll, which would restart every CSS
+   animation from frame 0 (visible stutter every 1.5s). Starting each new
+   element at a negative delay matching wall-clock time keeps the motion
+   continuous across rebuilds. 8s is a common multiple of every period used
+   (stripes 1s, slide 1.6s, spinner .8s, pulse 1.6s). */
+function animSync(){ return `animation-delay:-${(Date.now()%8000)/1000}s;`; }
+
+function fmtElapsed(sec){
+  sec = Math.max(0, Math.floor(sec));
+  const h = Math.floor(sec/3600), m = Math.floor(sec%3600/60), s = sec%60;
+  return h ? `${h}h ${String(m).padStart(2,'0')}m` : m ? `${m}m ${String(s).padStart(2,'0')}s` : `${s}s`;
+}
+function elapsedSpan(scan){
+  // Ticks every second client-side (see the interval below) from the scan's
+  // real start time, so the clock keeps moving even during a long phase
+  // that writes no new progress (e.g. loading a big cache).
+  if(scan.StartedAt) return `<span data-started="${scan.StartedAt}">${fmtElapsed((Date.now()-new Date(scan.StartedAt))/1000)}</span>`;
+  return `<span>${fmtElapsed(scan.ElapsedSec||0)}</span>`;
+}
+setInterval(()=>{
+  document.querySelectorAll('[data-started]').forEach(el=>{
+    el.textContent = fmtElapsed((Date.now()-new Date(el.dataset.started))/1000);
+  });
+}, 1000);
+
+/* Per-drive activity block for a drive card while it's scanning. The
+   scanning-phase % is bytes found so far vs. Windows' "used" figure for the
+   volume - an estimate (unreadable/system areas mean it rarely lands exactly
+   on 100), so it's capped at 99 and labelled with "≈". */
+function scanProgressHtml(d, usedBytes){
+  const s = d.scan || {};
+  const phase = s.Phase || 'scanning';
+  let label, width = null, meta;
+  if(phase === 'starting'){
+    label = 'Waiting to start';
+    meta = 'Scanner starting up…';
+  } else if(phase === 'loading-cache'){
+    label = 'Loading previous scan';
+    meta = `Reading the cache so unchanged folders can be skipped · ${elapsedSpan(s)}`;
+  } else if(phase === 'hashing'){
+    label = 'Checking duplicates';
+    if(s.HashTotal > 0) width = Math.min(100, 100*(s.HashDone||0)/s.HashTotal);
+    meta = `${s.HashTotal ? `${(s.HashDone||0).toLocaleString()} / ${s.HashTotal.toLocaleString()} files · ` : ''}${fmt(s.TotalBytes)} scanned · ${elapsedSpan(s)}`;
+  } else {
+    width = usedBytes > 0 ? Math.min(99, 100*(s.TotalBytes||0)/usedBytes) : null;
+    label = width != null ? `Scanning ≈ ${width.toFixed(0)}%` : 'Scanning';
+    meta = `${(s.FilesScanned||0).toLocaleString()} files · ${fmt(s.TotalBytes)} · ${elapsedSpan(s)}`;
+  }
+  const bar = width == null
+    ? `<div class="prog-fill indet" style="${animSync()}"></div>`
+    : `<div class="prog-fill" style="width:${Math.max(2,width)}%;${animSync()}"></div>`;
+  const where = (phase === 'scanning' && s.CurrentPath)
+    ? `<div class="prog-meta" title="${escapeHtml(s.CurrentPath)}">${escapeHtml(s.CurrentPath)}</div>` : '';
+  return `<div class="prog">
+      <div class="prog-head"><b><span class="spin" style="${animSync()}"></span>${label}</b></div>
+      <div class="prog-bar">${bar}</div>
+      <div class="prog-meta">${meta}</div>${where}
+    </div>`;
+}
 
 function renderAll(payload){
   const drives = payload.drives || [];
@@ -638,7 +1236,7 @@ function renderAll(payload){
   document.getElementById('subhead').textContent =
     `A byte-level survey of ${drives.length} drive(s) on ${payload.machine||'this PC'} — what's OS, personal data, backup, or just sitting there.`;
   document.getElementById('liveIndicator').innerHTML =
-    (drives.length && !allDone) ? '<span class="badge warn">Scanning…</span>' : '';
+    (drives.length && !allDone) ? `<span class="badge warn pulse" style="${animSync()}">Scanning…</span>` : '';
 
   document.getElementById('statStrip').innerHTML = drives.length ? `
     <div class="stat-pill"><div class="n">${fmt(totalCapacity)}</div><div class="l">Total capacity</div></div>
@@ -657,7 +1255,7 @@ function renderAll(payload){
       const usedPct = pct(usedBytes, d.totalBytes);
       const freePct = pct(d.freeBytes, d.totalBytes);
       const scanning = !(d.scan && d.scan.Done);
-      let badge = scanning ? '<span class="badge warn">Scanning…</span>' : '';
+      let badge = scanning ? `<span class="badge warn pulse" style="${animSync()}">Scanning…</span>` : '';
       if(!scanning && freePct < 10) badge = '<span class="badge crit">Low space</span>';
       else if(!scanning && freePct < 20) badge = '<span class="badge warn">Watch</span>';
 
@@ -679,6 +1277,7 @@ function renderAll(payload){
         <div class="cap-bar"><div class="cap-fill" style="width:${usedPct}%"></div></div>
         <div class="figs"><span><b>${fmt(usedBytes)}</b> used</span><span>${fmt(d.freeBytes)} free</span><span>${fmt(d.totalBytes)}</span></div>
         <div class="cat-bar">${catBarHtml}</div>
+        ${scanning ? scanProgressHtml(d, usedBytes) : ''}
       `;
       driveGrid.appendChild(card);
     });
@@ -793,26 +1392,117 @@ function renderAll(payload){
   document.getElementById('footerNote').textContent = drives.length
     ? `${allDone ? 'Scanned' : 'Scan started'} ${new Date(payload.generatedAt).toLocaleString()} on ${payload.machine}. Categorization and cleanup suggestions are heuristic (path/name pattern matching) — always verify before deleting anything.`
     : 'This is the DriveMinder template with no data. Run scripts\\Invoke-DriveCensus.ps1 to generate a real report.';
+
+  renderBackups(payload);
 }
 
 renderAll(PAYLOAD);
 
-/* Live mode: the static final report always has real drives injected, so
-   this only activates when served fresh by Invoke-DriveCensus.ps1's local
-   HTTP server (whose index page keeps the template's empty sample default). */
-if(!PAYLOAD.drives || !PAYLOAD.drives.length){
-  const pollTimer = setInterval(async ()=>{
-    try {
-      const res = await fetch('/live-data', {cache:'no-store'});
-      if(!res.ok) throw new Error('live-data request failed');
-      const fresh = await res.json();
+/* ================= LIVE MODE + REFRESH =================
+   The static final report always has real drives injected, so live mode
+   only activates when served fresh by Invoke-DriveCensus.ps1's local HTTP
+   server (whose index page keeps the template's empty sample default).
+   That server stays up after a scan finishes, so the Refresh button can ask
+   it for another round; the script re-scans (incrementally, via its cache)
+   and this page polls /live-data again until the new round is done. */
+const IS_LIVE = (!PAYLOAD.drives || !PAYLOAD.drives.length) && location.protocol.startsWith('http');
+const refreshBtn = document.getElementById('refreshBtn');
+const scanStamp = document.getElementById('scanStamp');
+let liveGeneration = 0;   // generation of the round currently on screen
+let pendingGeneration = 0; // round we asked for and are waiting to see start
+let scannedAt = IS_LIVE ? null : PAYLOAD.generatedAt;
+let liveMode = IS_LIVE ? 'scanning' : 'static';
+let pollTimer = null;
+
+function timeAgo(iso){
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime())/1000);
+  if(s < 60) return 'just now';
+  if(s < 3600) return `${Math.floor(s/60)} min ago`;
+  if(s < 86400) return `${Math.floor(s/3600)} hr ago`;
+  return new Date(iso).toLocaleDateString();
+}
+
+function updateRefreshUi(){
+  const when = scannedAt ? `Scanned ${timeAgo(scannedAt)}` : '';
+  if(liveMode === 'static'){
+    refreshBtn.hidden = true;
+    scanStamp.textContent = when ? `Snapshot · ${when} · re-run Invoke-DriveCensus.ps1 to refresh` : '';
+    scanStamp.title = scannedAt ? new Date(scannedAt).toLocaleString() : '';
+    return;
+  }
+  if(liveMode === 'offline'){
+    refreshBtn.hidden = true;
+    scanStamp.textContent = `${when ? when+' · ' : ''}Live server stopped - re-run Invoke-DriveCensus.ps1 to refresh`;
+    return;
+  }
+  refreshBtn.hidden = false;
+  refreshBtn.disabled = liveMode !== 'idle';
+  const btnLabel = liveMode === 'idle' ? 'Refresh' : liveMode === 'requested' ? 'Starting…' : 'Scanning…';
+  if(refreshBtn.dataset.label !== btnLabel){ // only rebuild on change, so the spinner doesn't restart every poll
+    refreshBtn.dataset.label = btnLabel;
+    refreshBtn.innerHTML = liveMode === 'idle' ? btnLabel : `<span class="spin" style="${animSync()}"></span>${btnLabel}`;
+  }
+  scanStamp.textContent = liveMode === 'idle' ? when : '';
+  scanStamp.title = scannedAt ? new Date(scannedAt).toLocaleString() : '';
+}
+
+async function pollOnce(){
+  try {
+    const res = await fetch('/live-data', {cache:'no-store'});
+    if(!res.ok) throw new Error('live-data request failed');
+    const fresh = await res.json();
+    const gen = fresh.generation || 0;
+    if(gen < pendingGeneration){
+      // Refresh accepted but the script hasn't started the new round yet -
+      // keep showing the previous results rather than flashing back to them.
+      liveMode = 'requested'; updateRefreshUi(); return;
+    }
+    liveGeneration = gen;
+    const hasData = fresh.drives && fresh.drives.length > 0;
+    // Early in a refresh the new round has no data on disk yet; keep the
+    // previous results on screen until the first new numbers arrive.
+    if(hasData || !(lastPayload.drives && lastPayload.drives.length)){
       lastPayload = fresh;
       renderAll(fresh);
-      const allDone = fresh.drives && fresh.drives.length>0 && fresh.drives.every(d=>d.scan && d.scan.Done);
-      if(allDone) clearInterval(pollTimer);
-    } catch(e){
-      clearInterval(pollTimer); // server gone (scan script exited) or unreachable - stop trying
     }
-  }, 1500);
+    if(!fresh.scanning && hasData){
+      scannedAt = fresh.scannedAt || fresh.generatedAt;
+      liveMode = 'idle';
+      stopPolling();
+    } else {
+      liveMode = 'scanning';
+    }
+    updateRefreshUi();
+  } catch(e){
+    stopPolling(); // server gone (script stopped with Ctrl+C) or unreachable
+    liveMode = 'offline';
+    updateRefreshUi();
+  }
 }
+function startPolling(){
+  if(pollTimer) return;
+  pollTimer = setInterval(pollOnce, 1500);
+  pollOnce();
+}
+function stopPolling(){ clearInterval(pollTimer); pollTimer = null; }
+
+refreshBtn.addEventListener('click', async ()=>{
+  liveMode = 'requested'; updateRefreshUi();
+  try {
+    const res = await fetch('/refresh', {method:'POST', headers:{'X-DriveMinder':'refresh'}, body:''} /* explicit body => Content-Length: 0; Windows' HTTP.sys rejects a POST without one (411) */);
+    if(res.status === 202){
+      const body = await res.json();
+      pendingGeneration = body.generation || (liveGeneration + 1);
+    } else if(res.status !== 409){ // 409 = a scan is already running: just watch it
+      throw new Error('refresh failed: '+res.status);
+    }
+    startPolling();
+  } catch(e){
+    liveMode = 'offline'; updateRefreshUi();
+  }
+});
+
+updateRefreshUi();
+setInterval(updateRefreshUi, 30000); // keep "N min ago" current
+if(IS_LIVE) startPolling();
 </script>

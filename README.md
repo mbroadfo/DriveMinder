@@ -42,6 +42,16 @@ Options:
 Every run after the first one is a **refresh**, not a full rebuild - see
 "Incremental refresh + duplicate detection" below.
 
+**Refresh button.** After the scan finishes, the script keeps the live view's
+local server running, and the page shows a **Refresh** button with a
+"Scanned N min ago" stamp. Clicking it rescans the same drives (incrementally,
+so it's usually seconds-to-minutes rather than a full walk), updates the page
+in place, and writes a new report to its own `output\<timestamp>\` folder.
+Press **Ctrl+C** in the PowerShell window when you're done. A saved report
+opened straight from disk has no server behind it, so it shows when the
+snapshot was taken and to re-run the script instead of a button. `-NoOpen`
+runs scan once and exit, as before.
+
 ## How it works
 
 - **`scripts/Scan-Drive.ps1`** — single-pass recursive scanner for one drive.
@@ -168,6 +178,59 @@ matters.
 - Drives that are mostly backup/archive data (flagged for awareness, not as junk)
 - Oversized Downloads folders
 
+- Quicken backups with too many copies (summary of the plan below)
+
+### Quicken backups: schedule + archive
+
+A dedicated section of the dashboard plans how to rationalize Quicken
+backups. The strategy:
+
+- **Active backup folders keep a schedule.** Any folder that received a
+  backup in the last 60 days is "active". Quicken typically writes to two:
+  automatic backups (`Documents\Quicken\BACKUP`) and wherever manual
+  backups go. Each keeps, per data file: every backup from the last 14
+  days, the newest per week for 8 weeks, per month for 24 months, per year
+  forever, plus one pre-update (`-R-<release>`) backup per Quicken release.
+  All of it is adjustable on the page.
+- **An archive holds one copy of every distinct backup ever found**, at
+  `F:\DriveMinder Archive\Quicken`, built by `scripts\Archive-QuickenBackups.ps1`.
+- **Every other copy is a duplicate**, removable once the archive has it.
+
+The page shows a timeline per data file. Each row is a folder, and each mark
+is a backup colored by its fate (keep / thin / remove duplicate / in
+archive). Hover any mark to see why. There's also a per-folder table and the
+full list of what the cleanup would move.
+
+What counts as a backup is deliberately narrow: `*.QDF-backup` anywhere,
+plus legacy `.QDF/.QEL/.QPH/.IDX/.QSD` sets *only* inside a folder whose
+name contains "backup". The live data file and Quicken's VALIDATE /
+Q13Files folders can never be classed as backups.
+
+**Workflow**
+
+```powershell
+cd scripts
+.\Archive-QuickenBackups.ps1            # dry run: folders, size to copy, free space
+.\Archive-QuickenBackups.ps1 -Execute   # copy + verify; safe to stop and re-run
+.\Invoke-DriveCensus.ps1                # rescan so the dashboard sees the archive
+# then on the page: "Download cleanup script"
+.\DriveMinder-Backup-Cleanup.ps1        # dry run
+.\DriveMinder-Backup-Cleanup.ps1 -Execute
+```
+
+Safety properties:
+
+- **The archive script only copies.** Each file is SHA-256-hashed while it's
+  copied, and the copy is re-read and hashed again. It's written to a
+  `.partial` name and renamed only once the two hashes match. Every verified
+  copy is appended to `manifest.csv` immediately, so a re-run resumes.
+- **The cleanup script trusts nothing from the scan.** It re-hashes each file
+  and moves it only if that hash is in the archive manifest and the archive
+  copy still exists at a different path.
+- **Nothing is deleted.** Files move to `<drive>:\DriveMinder Holding\<timestamp>\`
+  on their own drive, with a `moved-files.csv` log. Empty that folder
+  yourself once you're sure. Scans ignore the holding folder.
+
 ## Known limitations
 
 - **Permission-restricted folders** (e.g. `Access is denied` on a folder with
@@ -209,9 +272,10 @@ matters.
 - [ ] File-level treemap tiles (true WinDirStat parity - would need per-file
       data sent to the client, which today's design deliberately avoids for
       report-size/scan-speed reasons)
-- [ ] Backup retention strategy — suggest what to keep/prune across
-      generations of backups (e.g. the Quicken `.qdf-backup` pattern, nested
-      full-drive backup sets)
+- [x] Backup retention strategy for Quicken — schedule + deduplicated
+      archive + verified cleanup script — v0.8.0
+- [ ] Extend backup detection beyond Quicken (Outlook PSTs, iPhone backups,
+      VM images, full old-PC snapshot folders)
 - [ ] File investigation view — search/filter/drill into any folder from
       the report instead of only seeing the top N
 - [ ] Chat interface to ask questions about a scan ("what's using space on
